@@ -83,8 +83,15 @@ Personal software, one owner, no external users. Standing owner instruction:
 ## Client wiring (how agents reach the doorway)
 
 - Pi has no built-in MCP; the fleet client is the `pi-mcp-adapter` package (in
-  `~/.pi/agent/settings.json` `packages`). Servers live in `~/.pi/agent/mcp.json`
-  (adapter-owned; `~/.config/mcp/mcp.json` is the cross-host shared file).
+  `~/.pi/agent/settings.json` `packages`). Servers live in
+  **`~/.pi/agent/mcp-adapter.json`** (adapter-owned; `~/.config/mcp/mcp.json` is the
+  cross-host shared file). The adapter resolves that exact filename in code
+  (`pi-mcp-adapter/cli.js`: `PI_CONFIG_PATH = join(AGENT_DIR, "mcp-adapter.json")`, with
+  project-level `<cwd>/.pi/mcp-adapter.json` and generic fallbacks `~/.config/mcp/mcp.json`,
+  `~/.agents/mcp.json`, `~/.agents/mcp/mcp.json`). It **used to read `~/.pi/agent/mcp.json`**;
+  a rename silently orphaned the config, which only surfaces as a startup warning. Measured
+  2026-09-27: the only config on disk was the old path holding the single `firstmate` server,
+  so the doorway wiring was inactive until it was moved (a running Pi does not re-read config).
 - The doorway is served by **mcpjungle**, never spawned by the client: the Pi
   entry `firstmate` points at the scoped tool group endpoint
   `http://127.0.0.1:8338/v0/groups/firstmate/mcp` (`toolPrefix: none`,
