@@ -22,25 +22,45 @@ export const LandingDaemonRegistry: Record<string, ToolDef> = {
     handler: toolPromoteScout,
   },
   teardown_crew: {
-    description: "Authority write: tear down one completed crew and release resources.",
-    inputSchema: idApprovalSchema("task_id"),
+    description:
+      "Authority write: tear down one finished task via fm-teardown.sh, which refuses unlanded work. No --force.",
+    inputSchema: approvalSchema(
+      {
+        task_id: { type: "string" },
+        legacy_record: {
+          type: "boolean",
+          description: "Accept a task record that predates spawn_gen (--legacy-record)",
+        },
+      },
+      ["task_id"],
+    ),
     handler: toolTeardownCrew,
   },
   arm_pr_check: {
-    description: "Authority write: arm watcher PR check for a landed crew task.",
-    inputSchema: idApprovalSchema("task_id"),
+    description:
+      "Authority write: record a PR-ready task and arm its merge poll via fm-pr-check.sh <task-id> <pr-url>.",
+    inputSchema: approvalSchema({
+      task_id: { type: "string" },
+      pr_url: { type: "string", description: "https://github.com/<owner>/<repo>/pull/<number>" },
+    }),
     handler: toolArmPrCheck,
   },
   merge_pr: {
-    description: "Authority write: merge a task PR or MR via fm-pr-merge.sh.",
-    inputSchema: approvalSchema({
-      task_id: { type: "string" },
-      method: { type: "string", enum: ["squash", "merge", "rebase"], default: "squash" },
-    }),
+    description:
+      "Authority write: merge one task's pull request via the guarded fm-pr-merge.sh. Red-check and attended waivers are not reachable.",
+    inputSchema: approvalSchema(
+      {
+        task_id: { type: "string" },
+        pr_url: { type: "string", description: "https://github.com/<owner>/<repo>/pull/<number>" },
+        method: { type: "string", enum: ["squash", "merge", "rebase"], default: "squash" },
+      },
+      ["task_id", "pr_url"],
+    ),
     handler: toolMergePr,
   },
   merge_local: {
-    description: "Authority write: fast-forward local default branch for mode=local-only tasks.",
+    description:
+      "Authority write: land a mode=local-only task via fm-merge-local.sh (fast-forward of the local default branch).",
     inputSchema: idApprovalSchema("task_id"),
     handler: toolMergeLocal,
   },

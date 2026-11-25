@@ -61,16 +61,19 @@ test_manifest_and_deny_appear() {
     tasks_list tasks_show tasks_ready dispatch_resolve sessionstart_nudge \
     startup_network_report doc_audience_check home_seed_validate stow_cascade \
     test_isolation_list test_run_list pr_reviewers arm_policy_check cd_policy_check \
-    subagent_policy_check supervision_instructions quota_choose; do
+    subagent_policy_check supervision_instructions quota_choose \
+    promote_scout arm_pr_check teardown_crew merge_pr merge_local wake_ack \
+    watch_checkpoint inbox_ack inbox_reply forge_detect backlog_receive \
+    fleet_sync inactive_reconcile relay_link; do
     case "$(cat "$COVERAGE")" in
       *"$id"*) : ;;
       *) printf 'coverage missing manifest entry: %s\n' "$id" >&2; missing=1 ;;
     esac
   done
-  for name in promote_scout teardown_crew arm_pr_check merge_pr merge_local \
+  for name in \
     daemon_start daemon_stop daemon_restart watch_start watch_stop \
-    repo_edit repo_commit repo_push repo_merge public_followup_emit relay_link \
-    fleet_sync inactive_reconcile backlog_receive session_start sessionstart_run sessionstart_cursor \
+    repo_merge public_followup_emit \
+    session_start sessionstart_run sessionstart_cursor \
     herdr_lab lab_home herdr_ci_cleanup session_cleanup claude_trust agy_trust claude_stop_autoarm \
     herdr_eventwait herdr_workspace_move backend_select \
     on_execute config_push remote_entrypoint remote_herdr_guard remote_provision \
@@ -80,7 +83,7 @@ test_manifest_and_deny_appear() {
     afk_contract afk_launch afk_return afk_start branch_outcome branch_prompt \
     busy_event kimi_turnend_hook operational_input procevent_run procevent_lavish \
     procevent_quota procevent_remote_reply procevent_when turnend_guard \
-    turnend_guard_cursor turnend_guard_grok wake_grant watch_checkpoint; do
+    turnend_guard_cursor turnend_guard_grok wake_grant herdr_spur groom; do
     case "$(cat "$COVERAGE")" in
       *"$name"*) : ;;
       *) printf 'coverage missing DENY_LIST name: %s\n' "$name" >&2; missing=1 ;;

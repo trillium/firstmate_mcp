@@ -3,9 +3,12 @@
 firstmate_mcp is an MCP-built adaption of firstmate: every tool shells out to
 firstmate's own `bin/fm-*.sh` scripts (pinned as a git submodule at
 `sources/firstmate`) and never reimplements firstmate behavior. Trillium's
-shape of how firstmate works is the smarts-only line: launch ability yes,
-development ability no — observe the fleet, steer workers, launch crews, but
-no code-writing, landing, or repo-mutation surface.
+shape of how firstmate works is the full first-mate function set behind
+approval: observe the fleet and steer workers openly; brief, spawn, acknowledge
+wakes, land (guarded PR merge or local fast-forward), tear down and keep the
+fleet's clones current only with an explicit `I authorize ...` string per call.
+The unguarded facets stay unreachable: no forced teardown, no merge past a red
+check, no raw `git merge`.
 
 The three lists below are generated, not hand-written, so they cannot drift
 from the tree. Regen with:
@@ -39,6 +42,7 @@ script's observable output (modulo the envelope wrap).
 - `fleet_poll` — via `fm-fleet-snapshot.sh` (adapter-native projection)
 - `fleet_snapshot` — via `fm-fleet-snapshot.sh` (pinned in schema/contracts.yaml)
 - `fleet_view` — via `fm-fleet-view.sh` (pinned in schema/contracts.yaml)
+- `forge_detect` — via `fm-forge-detect.sh` (pinned in schema/contracts.yaml)
 - `guard_check` — via `fm-guard.sh` (pinned in schema/contracts.yaml)
 - `handoff_status` — via `native (no owning script)` (pinned in schema/contracts.yaml)
 - `harness_detect` — via `fm-harness.sh` (pinned in schema/contracts.yaml)
@@ -89,22 +93,30 @@ script's observable output (modulo the envelope wrap).
 Same owning scripts, narrower surface: safe flag subsets only,
 revalidated ids/paths/text, explicit per-call approval.
 
-- `arm_pr_check` — via `fm-arm-pretool-check.sh` (Tier 3 approval, approval required)
+- `arm_pr_check` — via `fm-pr-check.sh` (Tier 3 approval, approval required)
+- `backlog_receive` — via `fm-backlog-receive.sh` (Tier 3 approval, approval required)
 - `decision_complete` — via `fm-captain-hold.sh` (Tier 3 approval, approval required)
 - `decision_hold` — via `fm-decision-hold.sh` (Tier 3 approval, approval required)
 - `decision_release` — via `fm-decision-hold.sh` (Tier 3 approval, approval required)
 - `decision_resolve` — via `fm-decision-hold.sh` (Tier 3 approval, approval required)
 - `devin_config` — via `fm-devin-config.sh` (Tier 3 approval, approval required)
+- `fleet_sync` — via `fm-fleet-sync.sh` (Tier 3 approval, approval required)
 - `handoff_move` — via `fm-backlog-handoff.sh` (Tier 3 approval, approval required)
+- `inactive_reconcile` — via `fm-inactive-reconcile.sh` (Tier 3 approval, approval required)
+- `inbox_ack` — via `fm-inbox.sh` (Tier 3 approval, approval required)
+- `inbox_reply` — via `fm-inbox.sh` (Tier 3 approval, approval required)
 - `lifecycle_exit` — via `fm-control.sh` (Tier 3 approval, approval required)
 - `lifecycle_interrupt` — via `fm-control.sh` (Tier 3 approval, approval required)
 - `lifecycle_relaunch` — via `fm-control.sh` (Tier 3 approval, approval required)
 - `lifecycle_resume` — via `fm-control.sh` (Tier 3 approval, approval required)
 - `lifecycle_suspend` — via `fm-control.sh` (Tier 3 approval, approval required)
 - `mail_send` — via `fm-mail.sh` (Tier 4 approval+relay, approval required)
+- `merge_local` — via `fm-merge-local.sh` (Tier 3 approval, approval required)
+- `merge_pr` — via `fm-pr-merge.sh` (Tier 3 approval, approval required)
 - `promote_scout` — via `fm-promote.sh` (Tier 3 approval, approval required)
 - `relay_dismiss` — via `fm-x-dismiss.sh` (Tier 4 approval+relay, approval required)
 - `relay_followup` — via `fm-x-followup.sh` (Tier 4 approval+relay, approval required)
+- `relay_link` — via `fm-x-link.sh` (Tier 3 approval, approval required)
 - `relay_reply` — via `fm-x-reply.sh` (Tier 4 approval+relay, approval required)
 - `remote_control` — via `fm-remote-secondmate-control.sh` (Tier 3 approval, approval required)
 - `review_decision` — via `fm-captain-hold.sh` (Tier 3 approval, approval required)
@@ -113,81 +125,76 @@ revalidated ids/paths/text, explicit per-call approval.
 - `secondmate_report` — via `fm-secondmate-report.sh` (Tier 3 approval, approval required)
 - `secondmate_restart` — via `fm-secondmate-restart.sh` (Tier 3 approval, approval required)
 - `spawn_crew` — via `fm-spawn.sh` (Tier 3 approval, approval required)
+- `teardown_crew` — via `fm-teardown.sh` (Tier 3 approval, approval required)
 - `test_run` — via `fm-test-run.sh` (Tier 3 approval, approval required)
 - `voice_queue` — via `fm_voice_records.py` (Tier 3 approval, approval required)
+- `wake_ack` — via `fm-wake-drain.sh` (Tier 3 approval, approval required)
+- `watch_checkpoint` — via `fm-watch-checkpoint.sh` (Tier 3 approval, approval required)
 
-Refused by the adapter deny-list (no tool, answered unknown):
+Refused by the doorway. `code-forbidden` names are refused before an approval
+string or a standing grant is considered; `no handler` names have no tool and
+are answered unknown. Reasons per surface: `manifest/COVERAGE.md`.
 
-- `afk_contract` (out of smarts-only scope)
-- `afk_launch` (out of smarts-only scope)
-- `afk_return` (out of smarts-only scope)
-- `afk_start` (out of smarts-only scope)
-- `agents_md_ensure` (out of smarts-only scope)
-- `agy_trust` (out of smarts-only scope)
-- `arm_pr_check` (code-forbidden)
-- `backend_select` (out of smarts-only scope)
-- `backlog_receive` (out of smarts-only scope)
-- `bootstrap` (out of smarts-only scope)
-- `branch_outcome` (out of smarts-only scope)
-- `branch_prompt` (out of smarts-only scope)
-- `busy_event` (out of smarts-only scope)
-- `check_register` (out of smarts-only scope)
-- `check_unregister` (out of smarts-only scope)
-- `claude_stop_autoarm` (out of smarts-only scope)
-- `claude_trust` (out of smarts-only scope)
-- `config_push` (out of smarts-only scope)
-- `daemon_restart` (out of smarts-only scope)
-- `daemon_start` (out of smarts-only scope)
-- `daemon_stop` (out of smarts-only scope)
-- `fleet_sync` (out of smarts-only scope)
-- `herdr_ci_cleanup` (out of smarts-only scope)
-- `herdr_eventwait` (out of smarts-only scope)
-- `herdr_lab` (out of smarts-only scope)
-- `herdr_workspace_move` (out of smarts-only scope)
-- `inactive_reconcile` (out of smarts-only scope)
-- `inherit_push` (out of smarts-only scope)
-- `install_actionlint` (out of smarts-only scope)
-- `install_herdr` (out of smarts-only scope)
-- `install_shellcheck` (out of smarts-only scope)
-- `install_treehouse` (out of smarts-only scope)
-- `kimi_turnend_hook` (out of smarts-only scope)
-- `merge_local` (code-forbidden)
-- `merge_pr` (code-forbidden)
-- `on_execute` (out of smarts-only scope)
-- `operational_input` (out of smarts-only scope)
-- `procevent_lavish` (out of smarts-only scope)
-- `procevent_quota` (out of smarts-only scope)
-- `procevent_remote_reply` (out of smarts-only scope)
-- `procevent_run` (out of smarts-only scope)
-- `procevent_when` (out of smarts-only scope)
-- `promote_scout` (code-forbidden)
-- `public_followup_emit` (out of smarts-only scope)
-- `reap_orphans` (out of smarts-only scope)
-- `relay_link` (out of smarts-only scope)
-- `remote_entrypoint` (out of smarts-only scope)
-- `remote_herdr_guard` (out of smarts-only scope)
-- `remote_inherit` (out of smarts-only scope)
-- `remote_provision` (out of smarts-only scope)
-- `remote_seed` (out of smarts-only scope)
-- `remote_worker` (out of smarts-only scope)
-- `repo_commit` (out of smarts-only scope)
-- `repo_edit` (out of smarts-only scope)
-- `repo_merge` (out of smarts-only scope)
-- `repo_push` (out of smarts-only scope)
-- `session_cleanup` (out of smarts-only scope)
-- `session_start` (out of smarts-only scope)
-- `sessionstart_cursor` (out of smarts-only scope)
-- `sessionstart_run` (out of smarts-only scope)
-- `teardown_crew` (code-forbidden)
-- `turnend_guard` (out of smarts-only scope)
-- `turnend_guard_cursor` (out of smarts-only scope)
-- `turnend_guard_grok` (out of smarts-only scope)
-- `update` (out of smarts-only scope)
-- `wake_grant` (out of smarts-only scope)
-- `watch_checkpoint` (out of smarts-only scope)
-- `watch_start` (out of smarts-only scope)
-- `watch_stop` (out of smarts-only scope)
-- `workflow_lint` (out of smarts-only scope)
+- `afk_contract` (no handler)
+- `afk_launch` (no handler)
+- `afk_return` (no handler)
+- `afk_start` (no handler)
+- `agents_md_ensure` (code-forbidden)
+- `agy_trust` (code-forbidden)
+- `backend_select` (code-forbidden)
+- `bootstrap` (code-forbidden)
+- `branch_outcome` (no handler)
+- `branch_prompt` (no handler)
+- `busy_event` (no handler)
+- `check_register` (code-forbidden)
+- `check_unregister` (code-forbidden)
+- `claude_stop_autoarm` (code-forbidden)
+- `claude_trust` (code-forbidden)
+- `config_push` (code-forbidden)
+- `daemon_restart` (code-forbidden)
+- `daemon_start` (code-forbidden)
+- `daemon_stop` (code-forbidden)
+- `groom` (no handler)
+- `herdr_ci_cleanup` (code-forbidden)
+- `herdr_eventwait` (code-forbidden)
+- `herdr_lab` (code-forbidden)
+- `herdr_spur` (code-forbidden)
+- `herdr_workspace_move` (code-forbidden)
+- `inherit_push` (code-forbidden)
+- `install_actionlint` (code-forbidden)
+- `install_herdr` (code-forbidden)
+- `install_shellcheck` (code-forbidden)
+- `install_treehouse` (code-forbidden)
+- `kimi_turnend_hook` (no handler)
+- `lab_home` (no handler)
+- `on_execute` (code-forbidden)
+- `operational_input` (no handler)
+- `procevent_lavish` (no handler)
+- `procevent_quota` (no handler)
+- `procevent_remote_reply` (no handler)
+- `procevent_run` (no handler)
+- `procevent_when` (no handler)
+- `public_followup_emit` (code-forbidden)
+- `reap_orphans` (code-forbidden)
+- `remote_entrypoint` (code-forbidden)
+- `remote_herdr_guard` (code-forbidden)
+- `remote_inherit` (code-forbidden)
+- `remote_provision` (code-forbidden)
+- `remote_seed` (code-forbidden)
+- `remote_worker` (code-forbidden)
+- `repo_merge` (code-forbidden)
+- `session_cleanup` (code-forbidden)
+- `session_start` (code-forbidden)
+- `sessionstart_cursor` (code-forbidden)
+- `sessionstart_run` (code-forbidden)
+- `turnend_guard` (no handler)
+- `turnend_guard_cursor` (no handler)
+- `turnend_guard_grok` (no handler)
+- `update` (code-forbidden)
+- `wake_grant` (no handler)
+- `watch_start` (code-forbidden)
+- `watch_stop` (code-forbidden)
+- `workflow_lint` (code-forbidden)
 
 ### NEW Trillium features (exist only in this layer)
 
@@ -224,9 +231,13 @@ Refused by the adapter deny-list (no tool, answered unknown):
   (upstream reference skips cleanly without a checkout); verdicts
   seeded in `UPSTREAM-RESULTS.md`, divergences explicit in
   `tests/upstream/divergences.json`.
-- TypeScript sibling — `ts/` implements the 91-tool
+- TypeScript sibling — `ts/` implements the 103-tool
   contract over stdio as the sole server (zero runtime dependencies beyond Effect);
   `tests/conformance/ts-parity.sh` runs multi-runtime conformance fixtures under bun and node.
+- Doorway-native writes — `repo_edit`, `repo_commit`, `repo_push`, `pr_open` (the delivery
+  chain) and `brief_fill` (fills the `{TASK}` / `{FIRSTMATE_SPEC}` placeholders of a scaffolded
+  brief, the step between `scaffold_brief` and `spawn_crew`) have no owning firstmate script;
+  each is a Tier 3 authority write behind an `I authorize` string.
 - Git history reads — `git_history`, `git_blame` and `ci_history` expose bounded repo history, blame excerpts and CI run conclusions without leaving the doorway.
 - Customizable follow-on actions — `ts/src/followon.ts` provides configurable
   chained follow-on actions for any MCP tool with condition evaluation,
@@ -259,6 +270,7 @@ Refused by the adapter deny-list (no tool, answered unknown):
   - `ts/tests/auth.test.ts`
   - `ts/tests/followon.test.ts`
   - `ts/tests/grants.test.ts`
+  - `ts/tests/firstmate-functions.test.ts`
 
 ### Support-coverage view (per upstream command area)
 
@@ -268,13 +280,13 @@ by command area with its mirror status. Full view: `manifest/COVERAGE.md`
 
 | Area | Mirrored | Denied | Gap | Fork |
 | --- | --- | --- | --- | --- |
-| Fleet runs | 4 | 2 | 0 | 3 |
-| Supervision | 13 | 25 | 0 | 4 |
-| Sessions | 7 | 19 | 1 | 1 |
-| Backlog / decisions | 5 | 2 | 0 | 6 |
+| Fleet runs | 6 | 0 | 0 | 3 |
+| Supervision | 15 | 23 | 0 | 4 |
+| Sessions | 8 | 19 | 0 | 1 |
+| Backlog / decisions | 6 | 1 | 0 | 6 |
 | Secondmates / remotes | 8 | 10 | 0 | 2 |
-| PR pipeline | 5 | 3 | 1 | 2 |
-| Relay | 6 | 2 | 0 | 0 |
+| PR pipeline | 8 | 1 | 0 | 2 |
+| Relay | 7 | 1 | 0 | 0 |
 | Voice / mail | 4 | 0 | 0 | 0 |
 | Digests | 6 | 0 | 0 | 0 |
 | Installs | 10 | 10 | 0 | 3 |
@@ -308,10 +320,12 @@ firstmate. The server exposes reads, steering, and launch control as
 JSON-Schema-typed tools that shell out to firstmate's own scripts — it never
 reimplements firstmate behavior.
 
-The smarts-only line: **launch ability yes, development ability no.** This
-layer may observe the fleet, steer workers, and launch or control crews. It
-has no code-writing surface: no edit, commit, merge, or PR tools, no direct
-repo mutation, no teardown that discards work, no promote-to-ship paths.
+The line (replacing the smarts-only line of 2026-09-13): **the full
+first-mate function set, every write behind approval.** This layer may observe
+the fleet and steer workers openly, and with a per-call `I authorize ...`
+string it may brief, spawn, control, land and tear down crews through the
+guarded scripts that own those behaviors. It has no teardown that discards
+work, no merge waiver, and no raw local merge.
 Firstmate stays the implementation; this repo is only the typed doorway.
 
 ## Line binding and checkout resolution
@@ -490,8 +504,12 @@ External sends (approval required, inert without relay consent):
 Read-only poller: `fleet_poll`, a bounded convenience poll over
 `fleet_snapshot`, which stays canonical.
 
-Code-forbidden (no tool, refused as unknown): `promote_scout`,
-`teardown_crew`, `arm_pr_check`, `merge_pr`, `merge_local`.
+First-mate function set (approval required): `promote_scout`,
+`arm_pr_check`, `brief_fill`, `teardown_crew`, `merge_pr`, `merge_local`,
+`wake_ack`, `watch_checkpoint`, `inbox_ack`, `inbox_reply`, `backlog_receive`,
+`fleet_sync`, `inactive_reconcile`, `relay_link`; `forge_detect` is the open
+proposal-only read. The generated list above is the list of record, including
+what is still refused and why.
 
 See `INVENTORY.md` for the full capability inventory and typed mapping.
 
@@ -688,12 +706,14 @@ pinned-`FM_HOME` posture.
 
 The adapter (`adapter/`, see [docs/mcp-adapter.md](docs/mcp-adapter.md)) is the only layer allowed to know First Mate internals.
 Every MCP tool calls the adapter, the adapter shells to the owning `bin/fm-*.sh` script (never reimplements), validates ids/paths/text limits, and returns a typed result/error envelope.
-Code-writing, landing, daemon-control, and direct repo-mutation surfaces have no tool and are refused by an explicit deny-list.
+Daemon-control, unbounded-watcher, session-machinery, cross-machine and installs surfaces are refused by an explicit deny-list; landing and teardown run only through the approval-gated guarded scripts.
 
-**The smarts-only line.** The owner order of 2026-09-13 drew this boundary:
-launch yes, code no. The full-coverage prototype bundled dev-adjacent tools
-and was trimmed to the 19 smarts-only tools shipped here. Rationale and the
-ready-vs-not-ready ledger live in the notes of epic `task-5x79b`.
+**The smarts-only line (superseded).** The owner order of 2026-09-13 drew the
+first boundary: launch yes, code no, and the full-coverage prototype was
+trimmed to 19 smarts-only tools; its rationale lives in the notes of epic
+`task-5x79b`. The captain has since asked for the full first-mate function
+set, so the needed functions are approval-gated Tier 3 tools rather than
+refused ones (`AUTH.md`).
 
 ## Layout
 

@@ -71,8 +71,8 @@ Rows marked depended-on break the superset when they change; observed-only rows 
 | test_isolation_list | bin/fm-test-isolation-proof.sh | evolving | --list, --pool | isolation-proof topology reads |
 | test_run_list | bin/fm-test-run.sh | evolving | --list-families | test-runner topology reads |
 | test_run | bin/fm-test-run.sh | evolving | --all, --family, --changed, --lane, --proven-isolated | suite execution (tier 3; long selections on the receipt path) |
-| spawn_crew | bin/fm-spawn.sh | evolving | task, project, mode, yolo | dispatch writes |
-| scaffold_brief | bin/fm-brief.sh | evolving | task, repo, mode/scout | dispatch writes |
+| spawn_crew | bin/fm-spawn.sh | evolving | task, project, mode, yolo, kind (ship/scout/secondmate), harness, model, effort, branch prefix | dispatch writes |
+| scaffold_brief | bin/fm-brief.sh | evolving | task, repo, mode/scout, secondmate, branch prefix, projects | dispatch writes |
 | receipt_submit | native: receipt store (state/mcp-receipts/) | experimental | <tool> <arguments> | detach long calls past the 30s budget |
 | receipt_status | native: receipt store (state/mcp-receipts/) | experimental | <receipt_id> | running/done/failed checks with result on completion |
 | grant_mint | native: standing grant store (state/mcp-grants/) | experimental | <grantee>, tier_limit, tools, projects, ttl_s, max_uses, note, <approval> | scoped standing approval grant minting |
@@ -95,10 +95,22 @@ Rows marked depended-on break the superset when they change; observed-only rows 
 | ci_history | native: gh | stable | run, list, --branch, --limit, --json | run conclusions per branch |
 | fork_origin_check | bin/fm-fork-origin-check.sh | stable | (none) | advisory unswapped-origin scan, never gates |
 | promote_scout | bin/fm-promote.sh | stable | <task-id>, --mode, --yolo | scout-to-ship promotion in place |
-| arm_pr_check | bin/fm-arm-pretool-check.sh | stable | --command | watcher PR check arming |
+| arm_pr_check | bin/fm-pr-check.sh | stable | task, pr-url | PR-ready record + merge poll arming |
 | beads_backup | bin/fm-beads-remote-backup.sh | stable | --verify | off-box copy verify (repair stays out) |
 | backlog_import | bin/fm-backlog-import-beads.sh | stable | --backlog, --apply | one-time import, dry run default |
 | staleness_file | bin/fm-staleness-file.sh | stable | 8 positional args, worktree confined | triage filing, fail-open |
+| teardown_crew | bin/fm-teardown.sh | stable | task, --legacy-record (no --force) | guarded teardown |
+| merge_pr | bin/fm-pr-merge.sh | stable | task, pr-url, merge method (no waivers) | guarded PR landing |
+| merge_local | bin/fm-merge-local.sh | stable | task | guarded local landing |
+| wake_ack | bin/fm-wake-drain.sh | stable | --ack-through, --recovery-generation | wake acknowledgement |
+| watch_checkpoint | bin/fm-watch-checkpoint.sh | stable | --seconds (1..170) | bounded supervise checkpoint |
+| inbox_ack | bin/fm-inbox.sh | stable | drain --ack, 1..50 ids | inbox acknowledgement |
+| inbox_reply | bin/fm-inbox.sh | stable | reply, id, single-line text | inbox reply |
+| forge_detect | bin/fm-forge-detect.sh | stable | clone dir under projects/ | forge binding proposal reads |
+| backlog_receive | bin/fm-backlog-receive.sh | stable | outbox path, bytes, sha256, generation | remote outbox receipt |
+| fleet_sync | bin/fm-fleet-sync.sh | stable | optional project | project clone refresh |
+| inactive_reconcile | bin/fm-inactive-reconcile.sh | stable | scan [--startup], report, acknowledge | inactive outcome reconciliation |
+| relay_link | bin/fm-x-link.sh | stable | task, request id | relay mention linking |
 
 ## How to use this view
 

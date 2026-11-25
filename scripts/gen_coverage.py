@@ -106,12 +106,12 @@ COMMAND_AREAS = {
     "fm-send.sh": ("supervision", "data plane: prose steer for one crew"),
     "file: state/<id>.status": ("supervision", "wake-event history file; history only"),
     "fm-crew-state.sh": ("supervision", "deterministic current-state read"),
-    "fm-teardown.sh": ("supervision", "endpoint + worktree teardown"),
+    "fm-teardown.sh": ("supervision", "endpoint + worktree teardown behind approval; --force stays out"),
     "fm-watch.sh": ("supervision", "watcher control verbs"),
     "fm-watch-arm.sh": ("supervision", "watcher arm path"),
-    "fm-watch-checkpoint.sh": ("supervision", "watcher checkpoint path; read-adjacent, unmirrored"),
+    "fm-watch-checkpoint.sh": ("supervision", "one bounded foreground watcher checkpoint behind approval"),
     "fm-guard.sh": ("supervision", "watcher liveness / worktree-tangle guard"),
-    "fm-wake-drain.sh": ("supervision", "durable wake-queue drain"),
+    "fm-wake-drain.sh": ("supervision", "durable wake-queue drain; acknowledgement behind approval"),
     "fm-wake-grant.sh": ("supervision", "wake-grant mechanics"),
     "fm-wake-memo.sh": ("supervision", "wake memo record/consult/prune; removed upstream since pin"),
     "fm-lease.sh": ("supervision", "per-task supervision leases"),
@@ -155,7 +155,7 @@ COMMAND_AREAS = {
     "fm-brief.sh": ("sessions", "scaffold one crewmate brief; launches nothing"),
     "fm-dispatch-resolve.sh": ("sessions", "resolve one concrete dispatch"),
     "fm-project-mode.sh": ("sessions", "registered delivery posture (mode + yolo)"),
-    "fm-forge-detect.sh": ("sessions", "forge binding proposal for project-add intake; proposal-only read, unmirrored"),
+    "fm-forge-detect.sh": ("sessions", "forge binding proposal for project-add intake; proposal-only read"),
     "fm-claude-trust.sh": ("sessions", "workspace-trust preregistration for spawns"),
     "fm-agy-trust.sh": ("sessions", "Antigravity workspace-trust preregistration"),
     "fm-claude-stop-autoarm.sh": ("sessions", "disable auto-arm in claude sessions"),
@@ -202,10 +202,10 @@ COMMAND_AREAS = {
     "fm-config-push.sh": ("secondmates-remotes", "push inherited local material to live homes"),
     "fm-beads-remote-backup.sh": ("secondmates-remotes", "off-box Dolt backup verify/repair; removed upstream since pin"),
     # ---- PR pipeline ----
-    "fm-pr-check.sh": ("pr-pipeline", "record PR-ready task + arm merge poll"),
-    "fm-pr-merge.sh": ("pr-pipeline", "landing merge; merge authority owns this, never MCP"),
-    "fm-merge-local.sh": ("pr-pipeline", "local landing merge; same refusal as merge_pr"),
-    "fm-promote.sh": ("pr-pipeline", "promote scout to ship; code-writing path stays out"),
+    "fm-pr-check.sh": ("pr-pipeline", "record PR-ready task + arm merge poll, behind approval"),
+    "fm-pr-merge.sh": ("pr-pipeline", "guarded landing merge behind approval; waivers stay out"),
+    "fm-merge-local.sh": ("pr-pipeline", "guarded local fast-forward landing behind approval"),
+    "fm-promote.sh": ("pr-pipeline", "promote scout to ship in place, behind approval"),
     "fm-pr-poll.sh": ("pr-pipeline", "merge-poll check source; unmirrored read"),
     "fm-pr-state.sh": ("pr-pipeline", "PR state read; unmirrored"),
     "fm-pr-reviewers.sh": ("pr-pipeline", "reviewer assignment; unmirrored"),
@@ -262,23 +262,13 @@ COMMAND_AREAS = {
 # DENY_LIST name -> (upstream command or "policy: ..." row, reason).
 # Every adapter DENY_LIST entry must appear here; the gate enforces it.
 DENY_REASONS = {
-    "teardown_crew": ("fm-teardown.sh", "discards endpoint, worktree, and uncommitted work"),
-    "merge_pr": ("fm-pr-merge.sh", "landing merges belong to the configured merge authority"),
-    "merge_local": ("fm-merge-local.sh", "local landing merges belong to the merge authority"),
     "daemon_start": ("fm-supervise-daemon.sh", "shared daemon serves every lane; only firstmate manages it"),
     "daemon_stop": ("fm-supervise-daemon.sh", "shared daemon serves every lane; only firstmate manages it"),
     "daemon_restart": ("fm-supervise-daemon.sh", "shared daemon serves every lane; only firstmate manages it"),
     "watch_start": ("fm-watch.sh", "watcher control would fork shared supervision state"),
     "watch_stop": ("fm-watch.sh", "watcher control would fork shared supervision state"),
-    "repo_edit": ("policy: repo-mutation", "project changes belong to workers behind merge authority"),
-    "repo_commit": ("policy: repo-mutation", "project changes belong to workers behind merge authority"),
-    "repo_push": ("policy: repo-mutation", "project changes belong to workers behind merge authority"),
-    "repo_merge": ("policy: repo-mutation", "project changes belong to workers behind merge authority"),
+    "repo_merge": ("policy: repo-mutation", "a raw local merge bypasses the pull request and every guard fm-pr-merge.sh and fm-merge-local.sh enforce; landing goes through merge_pr or merge_local"),
     "public_followup_emit": ("fm-public-followup-emit.sh", "emitting staged terminal events advances public commitments toward delivery; only supervisor/crew workflow owns terminal event staging"),
-    "relay_link": ("fm-x-link.sh", "linking tasks to public relay mentions binds public reply budgets; only fmx-respond skill owns relay linking"),
-    "fleet_sync": ("fm-fleet-sync.sh", "refreshing project clones mutates local checkouts and branch tracking; only session start and teardown own fleet sync"),
-    "inactive_reconcile": ("fm-inactive-reconcile.sh", "reconciling inactive terminal outcomes mutates terminal outcome records and publishes parent channel/wake updates; only watcher poll and session start own inactive outcome reconciliation"),
-    "backlog_receive": ("fm-backlog-receive.sh", "receiving remote outboxes moves backlog items between homes; only secondmate receipt loops own backlog receipt"),
     "session_start": ("fm-session-start.sh", "running the session bootstrap acquires the home lock and runs mutating sweeps; only the opening session itself owns bootstrap"),
     "sessionstart_run": ("fm-sessionstart-run.sh", "running the session-open digest takes the helm for a harness open; only harness session-open adapters own the runner"),
     "sessionstart_cursor": ("fm-sessionstart-cursor.sh", "cursor session-open transport around the digest runner; only Cursor's sessionStart step owns it"),
@@ -332,7 +322,6 @@ DENY_REASONS = {
     "turnend_guard_cursor": ("fm-turnend-guard-cursor.sh", "the Cursor stop-hook park holds the turn boundary open until a watcher wake; only Cursor's stop step owns the park"),
     "turnend_guard_grok": ("fm-turnend-guard-grok.sh", "the Grok Stop-hook adapter resumes the owning session; only Grok's Stop hook owns it"),
     "wake_grant": ("fm-wake-grant.sh", "grant activation and publication mutate wake-queue ownership under the wake lock; only the wake path owns grants"),
-    "watch_checkpoint": ("fm-watch-checkpoint.sh", "a checkpoint runs the watcher in the foreground for up to a bounded window; only the harness checkpoint path owns foreground watcher runs"),
 }
 
 DENY_LIST = frozenset(DENY_REASONS.keys())
@@ -650,8 +639,10 @@ def generate(upstream_root=UPSTREAM_BIN, spine_path=None):
     A("- **mirrored**: an MCP tool dispatches the owning script (or derives from it);")
     A("  py/ts marks come from `manifest/FEATURES.yaml`. `stale` means upstream removed")
     A("  the owning script after the pin — the tool still dispatches the old name.")
-    A("- **denied-by-design**: `adapter/dispatch.py` DENY_LIST refuses the surface with")
-    A("  `forbidden`; the reason names the smarts-only line that keeps it out.")
+    A("- **denied-by-design**: the doorway refuses the surface, either as code-forbidden")
+    A("  (`FORBIDDEN_TOOLS` in `ts/src/auth/tiers.ts`, refused before approval or a grant")
+    A("  is considered) or as a name with no handler (answered unknown tool); the reason")
+    A("  names what keeps it out of the approval-gated first-mate function set.")
     A("- **gap**: reachable upstream surface with no tool and no refusal entry —")
     A("  explicitly unmirrored, not silently omitted. Gaps are the port backlog.")
     A("- **fork extension**: a trillium/firstmate addition with no upstream counterpart;")

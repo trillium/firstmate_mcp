@@ -153,6 +153,9 @@ export function auditDecision(
     if (approval === undefined || approval === null) return ["refuse", "approval-required"];
     return ["refuse", "approval-invalid"];
   }
+  // A code-forbidden surface is refused whatever the approval says; recording
+  // it as allow/ok made the audit log read as though the call had run.
+  if (error === "forbidden") return ["refuse", "forbidden"];
   if (typeof error === "string" && AUDIT_VALIDATION_ERRORS.has(error)) {
     return ["refuse", "validation-failed"];
   }

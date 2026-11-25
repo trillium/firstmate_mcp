@@ -62,7 +62,7 @@ const TIER4_TOOLS = Object.entries(TOOL_TIERS)
 
 describe("tier assignments", () => {
   it("covers every tool", () => {
-    assert.equal(Object.keys(TOOL_TIERS).length, 136);
+    assert.equal(Object.keys(TOOL_TIERS).length, 148);
   });
   it("tier 1 is open reads", () => {
     for (const tool of TIER1_TOOLS) assert.equal(tierOf(tool), TIER_OPEN, tool);
@@ -71,15 +71,34 @@ describe("tier assignments", () => {
     assert.equal(tierOf("send_message"), TIER_STEER);
   });
   it("tier 3 is authority writes", () => {
-    assert.equal(TIER3_TOOLS.length, 54);
+    assert.equal(TIER3_TOOLS.length, 65);
     for (const tool of TIER3_TOOLS) assert.equal(tierOf(tool), TIER_AUTHORITY, tool);
   });
   it("code-forbidden tools carry no tier entry and read as forbidden", () => {
     // The invariant: a forbidden surface is absent from TOOL_TIERS, so no stale
     // entry can shadow it, and tierOf still answers forbidden for it.
-    for (const tool of ["merge_pr", "teardown_crew", "repo_merge", "daemon_start"]) {
+    for (const tool of ["repo_merge", "daemon_start", "watch_start", "remote_provision"]) {
       assert.equal(TOOL_TIERS[tool], undefined, `${tool} must have no tier entry`);
       assert.equal(tierOf(tool), TIER_FORBIDDEN, tool);
+    }
+  });
+  it("the first-mate function set is approval-gated, never open and never forbidden", () => {
+    // task-fm-mcp-full: the captain drives the fleet through the doorway, so the
+    // surfaces a first mate runs by hand are Tier 3 authority writes.
+    for (const tool of [
+      "teardown_crew", "merge_pr", "merge_local", "arm_pr_check", "wake_ack",
+      "watch_checkpoint", "inbox_ack", "inbox_reply", "brief_fill",
+      "backlog_receive", "fleet_sync", "inactive_reconcile", "relay_link",
+    ]) {
+      assert.equal(tierOf(tool), TIER_AUTHORITY, tool);
+      assert.equal((FORBIDDEN_TOOLS as readonly string[]).includes(tool), false, tool);
+      assert.deepEqual(check(tool), [false, "approval-required"], tool);
+    }
+    assert.equal(tierOf("forge_detect"), TIER_OPEN);
+  });
+  it("the unguarded landing and unbounded supervision verbs stay code-forbidden", () => {
+    for (const tool of ["repo_merge", "watch_start", "watch_stop", "daemon_start", "daemon_stop", "daemon_restart"]) {
+      assert.deepEqual(check(tool, APPROVAL), [false, "forbidden"], tool);
     }
   });
   it("keeps the agent's own delivery chain callable", () => {

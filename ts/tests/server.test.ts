@@ -165,15 +165,17 @@ describe("expanded surface: 66 tools", () => {
     "daemon_status", "task_intake", "worktree_allocate", "lifecycle_drive",
     "review_gate", "reconcile_upstream", "grant_mint", "grant_revoke",
     "grant_status", "promote_scout", "arm_pr_check",
+    // First-mate function set (task-fm-mcp-full): advertised and approval-gated.
+    "teardown_crew", "merge_pr", "merge_local", "wake_ack", "watch_checkpoint",
+    "inbox_ack", "inbox_reply", "brief_fill", "forge_detect", "backlog_receive",
+    "fleet_sync", "inactive_reconcile", "relay_link",
   ];
   // Registered so the dispatcher can refuse them by name, never advertised.
   const HIDDEN = [
     "session_start", "sessionstart_run", "sessionstart_cursor", "herdr_lab",
     "herdr_ci_cleanup", "session_cleanup", "claude_trust", "agy_trust",
     "claude_stop_autoarm", "herdr_eventwait", "herdr_workspace_move",
-    "teardown_crew", "merge_pr", "merge_local",
-    "public_followup_emit", "relay_link", "fleet_sync", "inactive_reconcile",
-    "backlog_receive", "repo_merge", "daemon_start", "daemon_stop",
+    "public_followup_emit", "repo_merge", "daemon_start", "daemon_stop",
     "daemon_restart", "watch_start", "watch_stop", "herdr_spur",
   ];
 
@@ -1386,7 +1388,7 @@ describe("expanded surface: 66 tools", () => {
       "branch_outcome", "branch_prompt", "busy_event", "kimi_turnend_hook",
       "operational_input", "procevent_run", "procevent_lavish", "procevent_quota",
       "procevent_remote_reply", "procevent_when", "turnend_guard",
-      "turnend_guard_cursor", "turnend_guard_grok", "wake_grant", "watch_checkpoint",
+      "turnend_guard_cursor", "turnend_guard_grok", "wake_grant",
     ]) {
       for (const args of [{}, { approval: APPROVAL }]) {
         const resp = await boxed.call(name, args);

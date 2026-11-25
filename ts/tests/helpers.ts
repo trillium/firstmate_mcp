@@ -140,6 +140,16 @@ export const STUBS: Record<string, string> = {
     'fi\n' +
     'echo "tasks-axi-stub: ok"\n',
   "fm-backlog-receive.sh": "echo 'stub: refused' >&2\nexit 1\n",
+  // First-mate function set (task-fm-mcp-full): each stub echoes its argv so a
+  // test can prove exactly what reached the owning script.
+  "fm-teardown.sh": 'echo "teardown-stub:$*"\n',
+  "fm-pr-check.sh": 'echo "pr-check-stub:$*"\n',
+  "fm-pr-merge.sh": 'echo "pr-merge-stub:$*"\n',
+  "fm-merge-local.sh": 'echo "merge-local-stub:$*"\n',
+  "fm-forge-detect.sh": 'echo "forge=none dir=$1"\n',
+  "fm-watch-checkpoint.sh":
+    'if [ -f "$FM_HOME/state/stub-wake" ]; then echo "signal: stub wake ($*)"; exit 0; fi\n' +
+    'echo "checkpoint: no actionable wake within $2s"; exit 124\n',
   "fm-dispatch-resolve.sh": 'echo "dispatch-resolve-stub:$1"\n',
   "fm-sessionstart-nudge.sh": 'echo "sessionstart-nudge-stub"\n',
   "fm-startup-network.sh": 'echo "network-stub:$1"\n',

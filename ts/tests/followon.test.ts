@@ -12,7 +12,7 @@
  *    - Tier 1 trigger with valid explicit approval in action -> ALLOWED, executed, audit allow.
  *    - Tier 2 steer trigger attempting Tier 4 send without approval -> REFUSED.
  *    - Tier 3 trigger with approval attempting another Tier 3 write WITHOUT explicit approval in follow-on -> REFUSED (no implicit laundering).
- *    - Forbidden tools (promote_scout, teardown_crew, etc.) -> REFUSED (forbidden), never executed.
+ *    - Forbidden tools (repo_merge, daemon_start, etc.) -> REFUSED (forbidden), never executed.
  * 6. Loop prevention & Termination:
  *    - Cycle detection halts direct and indirect recursion.
  *    - Strict depth cap halts cascades exceeding maxDepth.

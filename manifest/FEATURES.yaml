@@ -1047,7 +1047,7 @@ features:
     kind: upstream-mirror
     summary: Spawn one direct report under an explicit delivery contract.
     upstream_command: bin/fm-spawn.sh
-    upstream_flags: ["<task-id>", "<project>", "--mode", "--yolo"]
+    upstream_flags: ["<task-id>", "<project>", "--mode", "--yolo", "--scout", "--secondmate", "--harness", "--model", "--effort", "--branch-prefix"]
     contract: schema/contracts.yaml#spawn_crew
     upstream_test: "ts/tests/conformance-read.test.ts::crew_state unknown matches direct line"
     py: {status: retired}
@@ -1056,13 +1056,14 @@ features:
       status: intentional
       reason: >-
         Per-call "I authorize" approval gate plus the safe flag subset only
-        (no repo-mutation options); upstream fm-spawn.sh knows no MCP approval
-        string. Dispatch write with no repo-mutation surface.
+        (ship, scout, or secondmate; closed harness and effort sets; no raw
+        launch command and no repo-mutation options); upstream fm-spawn.sh
+        knows no MCP approval string.
   - id: scaffold_brief
     kind: upstream-mirror
     summary: Scaffold one crewmate brief; launches nothing.
     upstream_command: bin/fm-brief.sh
-    upstream_flags: ["<task-id>", "<repo>", "--mode/--scout"]
+    upstream_flags: ["<task-id>", "<repo>", "--mode/--scout", "--secondmate", "--branch-prefix", "--no-projects"]
     contract: schema/contracts.yaml#scaffold_brief
     upstream_test: "ts/tests/conformance-system.test.ts::dispatch_resolve matches direct stub on the canonical brief"
     py: {status: retired}
@@ -1856,18 +1857,175 @@ features:
     upstream_command: bin/fm-promote.sh
     summary: Scout-to-ship promotion in place behind approval.
     contract: schema/contracts.yaml#promote_scout
-    upstream_test: "ts/tests/server.test.ts (tool present: promote_scout)"
+    upstream_test: "ts/tests/firstmate-functions.test.ts::promote_scout runs fm-promote.sh <task-id> --mode <mode> --yolo <on|off>"
     py: {status: retired}
     ts: {status: implemented, evidence: ["ts/src/tools/landing.ts:toolPromoteScout"]}
     divergence:
       status: none
       reason: ""
+  - id: teardown_crew
+    kind: upstream-mirror
+    upstream_command: bin/fm-teardown.sh
+    upstream_flags: ["<task-id>", "--legacy-record"]
+    summary: Guarded teardown of one crew's endpoint and worktree behind approval.
+    contract: schema/contracts.yaml#teardown_crew
+    upstream_test: "ts/tests/firstmate-functions.test.ts::teardown_crew runs fm-teardown.sh <task-id> and never --force"
+    py: {status: retired}
+    ts: {status: implemented, evidence: ["ts/src/tools/landing.ts:toolTeardownCrew"]}
+    divergence:
+      status: intentional
+      reason: >-
+        Per-call "I authorize" approval gate; --force is never reachable, so only the script's own safety check can discard anything.
+  - id: merge_pr
+    kind: upstream-mirror
+    upstream_command: bin/fm-pr-merge.sh
+    upstream_flags: ["<task-id>", "<pr-url>", "--squash/--merge/--rebase"]
+    summary: Guarded pull-request landing for one task behind approval.
+    contract: schema/contracts.yaml#merge_pr
+    upstream_test: "ts/tests/firstmate-functions.test.ts::merge_pr never reaches a waiver or --admin"
+    py: {status: retired}
+    ts: {status: implemented, evidence: ["ts/src/tools/landing.ts:toolMergePr"]}
+    divergence:
+      status: intentional
+      reason: >-
+        Per-call "I authorize" approval gate plus the merge method only; the attended and red-check waivers and extra forge flags are not parameters.
+  - id: merge_local
+    kind: upstream-mirror
+    upstream_command: bin/fm-merge-local.sh
+    upstream_flags: ["<task-id>"]
+    summary: Guarded local fast-forward landing for one local-only task behind approval.
+    contract: schema/contracts.yaml#merge_local
+    upstream_test: "ts/tests/firstmate-functions.test.ts::merge_local runs fm-merge-local.sh <task-id>"
+    py: {status: retired}
+    ts: {status: implemented, evidence: ["ts/src/tools/landing.ts:toolMergeLocal"]}
+    divergence:
+      status: intentional
+      reason: >-
+        Per-call "I authorize" approval gate; task id only.
+  - id: wake_ack
+    kind: upstream-mirror
+    upstream_command: bin/fm-wake-drain.sh
+    upstream_flags: ["--ack-through", "--recovery-generation"]
+    summary: Acknowledge drained wakes through a sequence for one recovery generation.
+    contract: schema/contracts.yaml#wake_ack
+    upstream_test: "ts/tests/firstmate-functions.test.ts::wake_ack refuses a malformed cutoff or generation"
+    py: {status: retired}
+    ts: {status: implemented, evidence: ["ts/src/tools/supervise.ts:toolWakeAck"]}
+    divergence:
+      status: intentional
+      reason: >-
+        Per-call "I authorize" approval gate; the acknowledgement is split from the wake_drain read so the read stays open.
+  - id: watch_checkpoint
+    kind: upstream-mirror
+    upstream_command: bin/fm-watch-checkpoint.sh
+    upstream_flags: ["--seconds"]
+    summary: One bounded foreground watcher checkpoint behind approval.
+    contract: schema/contracts.yaml#watch_checkpoint
+    upstream_test: "ts/tests/firstmate-functions.test.ts::returns a quiet checkpoint (exit 124) as a non-error with wake:false"
+    py: {status: retired}
+    ts: {status: implemented, evidence: ["ts/src/tools/supervise.ts:toolWatchCheckpoint"]}
+    divergence:
+      status: intentional
+      reason: >-
+        Per-call "I authorize" approval gate; bound capped at 170s; a quiet bound is a non-error; refused on a supervision-host home.
+  - id: inbox_ack
+    kind: upstream-mirror
+    upstream_command: bin/fm-inbox.sh
+    upstream_flags: ["drain", "--ack", "<id>..."]
+    summary: Acknowledge handled inbox notes behind approval.
+    contract: schema/contracts.yaml#inbox_ack
+    upstream_test: "ts/tests/firstmate-functions.test.ts::inbox_ack refuses an empty, oversized or malformed id list"
+    py: {status: retired}
+    ts: {status: implemented, evidence: ["ts/src/tools/supervise.ts:toolInboxAck"]}
+    divergence:
+      status: intentional
+      reason: >-
+        Per-call "I authorize" approval gate; named ids only (1..50), never a bare drain.
+  - id: inbox_reply
+    kind: upstream-mirror
+    upstream_command: bin/fm-inbox.sh
+    upstream_flags: ["reply", "<id>", "<text>"]
+    summary: Reply to one inbox note behind approval.
+    contract: schema/contracts.yaml#inbox_reply
+    upstream_test: "ts/tests/firstmate-functions.test.ts::inbox_reply refuses stdin, flag-shaped, multi-line and oversized text"
+    py: {status: retired}
+    ts: {status: implemented, evidence: ["ts/src/tools/supervise.ts:toolInboxReply"]}
+    divergence:
+      status: intentional
+      reason: >-
+        Per-call "I authorize" approval gate; single-line bounded text, no stdin form.
+  - id: forge_detect
+    kind: upstream-mirror
+    upstream_command: bin/fm-forge-detect.sh
+    upstream_flags: ["<clone-dir>"]
+    summary: Forge binding proposal for one project clone; proposal only.
+    contract: schema/contracts.yaml#forge_detect
+    upstream_test: "ts/tests/firstmate-functions.test.ts::refuses a path outside projects/"
+    py: {status: retired}
+    ts: {status: implemented, evidence: ["ts/src/tools/supervise.ts:toolForgeDetect"]}
+    divergence:
+      status: intentional
+      reason: >-
+        Clone directory is resolved under this home's projects/; upstream accepts any directory.
+  - id: backlog_receive
+    kind: upstream-mirror
+    upstream_command: bin/fm-backlog-receive.sh
+    upstream_flags: ["<outbox>", "<bytes>", "<sha256>", "<generation>"]
+    summary: Receive one remote outbox into this home's backlog behind approval.
+    contract: schema/contracts.yaml#backlog_receive
+    upstream_test: "ts/tests/firstmate-functions.test.ts::backlog_receive runs fm-backlog-receive.sh <outbox> <bytes> <sha256> <generation>"
+    py: {status: retired}
+    ts: {status: implemented, evidence: ["ts/src/tools/tasks.ts:toolBacklogReceive"]}
+    divergence:
+      status: intentional
+      reason: >-
+        Per-call "I authorize" approval gate; outbox path confined to state/handoff/.
+  - id: fleet_sync
+    kind: upstream-mirror
+    upstream_command: bin/fm-fleet-sync.sh
+    upstream_flags: ["<project>"]
+    summary: Refresh project clones across the fleet behind approval.
+    contract: schema/contracts.yaml#fleet_sync
+    upstream_test: "ts/tests/firstmate-functions.test.ts::fleet_sync runs fm-fleet-sync.sh with at most one project"
+    py: {status: retired}
+    ts: {status: implemented, evidence: ["ts/src/tools/denied.ts:toolFleetSync"]}
+    divergence:
+      status: intentional
+      reason: >-
+        Per-call "I authorize" approval gate; optional single project without traversal.
+  - id: inactive_reconcile
+    kind: upstream-mirror
+    upstream_command: bin/fm-inactive-reconcile.sh
+    upstream_flags: ["scan", "--startup", "report", "acknowledge"]
+    summary: Bounded reconciliation of inactive terminal outcomes behind approval.
+    contract: schema/contracts.yaml#inactive_reconcile
+    upstream_test: "ts/tests/firstmate-functions.test.ts::inactive_reconcile runs only scan, report and acknowledge"
+    py: {status: retired}
+    ts: {status: implemented, evidence: ["ts/src/tools/denied.ts:toolInactiveReconcile"]}
+    divergence:
+      status: intentional
+      reason: >-
+        Per-call "I authorize" approval gate; closed verb set (scan, report, acknowledge).
+  - id: relay_link
+    kind: upstream-mirror
+    upstream_command: bin/fm-x-link.sh
+    upstream_flags: ["<task-id>", "<request_id>"]
+    summary: Link one task to the relay mention that triggered it behind approval.
+    contract: schema/contracts.yaml#relay_link
+    upstream_test: "ts/tests/firstmate-functions.test.ts::relay_link runs fm-x-link.sh <task-id> <request_id>"
+    py: {status: retired}
+    ts: {status: implemented, evidence: ["ts/src/tools/denied.ts:toolRelayLink"]}
+    divergence:
+      status: intentional
+      reason: >-
+        Per-call "I authorize" approval gate; the link only, carry flags stay out.
   - id: arm_pr_check
     kind: upstream-mirror
-    upstream_command: bin/fm-arm-pretool-check.sh
-    summary: Watcher PR check arming behind approval.
+    upstream_command: bin/fm-pr-check.sh
+    upstream_flags: ["<task-id>", "<pr-url>"]
+    summary: Record a PR-ready task and arm its merge poll behind approval.
     contract: schema/contracts.yaml#arm_pr_check
-    upstream_test: "ts/tests/server.test.ts (tool present: arm_pr_check)"
+    upstream_test: "ts/tests/firstmate-functions.test.ts::arm_pr_check runs fm-pr-check.sh, not the pretool policy probe"
     py: {status: retired}
     ts: {status: implemented, evidence: ["ts/src/tools/landing.ts:toolArmPrCheck"]}
     divergence:

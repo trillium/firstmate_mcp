@@ -5,10 +5,9 @@
  * TOOLS registry.
  */
 import path from "node:path";
-import { approvalError } from "../grants.js";
 import { ownedCall } from "../runner.js";
 import { argv } from "../tools.js";
-import { validApproval, validId, validProject } from "../validators.js";
+import { validId, validProject } from "../validators.js";
 import type { ToolArgs, ToolContext, ToolResult } from "../tools.js";
 
 export async function toolTasksList(args: ToolArgs, ctx: ToolContext): Promise<ToolResult> {
@@ -115,7 +114,6 @@ export async function toolBacklogReceive(args: ToolArgs, ctx: ToolContext): Prom
   if (typeof generation !== "number" || !Number.isInteger(generation) || generation < 1) {
     return { payload: { error: "invalid generation", expect: "positive integer" }, isError: true };
   }
-  if (!validApproval(args["approval"])) return { payload: approvalError(), isError: true };
   const cmd = [
     path.join(ctx.binDir, "fm-backlog-receive.sh"),
     relPath,

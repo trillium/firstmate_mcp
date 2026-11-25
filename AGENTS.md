@@ -34,14 +34,16 @@ Personal software, one owner, no external users. Standing owner instruction:
   so it can be undone.
 - The doorway's own safety core is the exception: default-deny, tier bounds, and
   audit logging stay load-bearing regardless of this posture.
-- The code-forbidden set is real (`FORBIDDEN_TOOLS`, `ts/src/auth.ts`): 48 surfaces
-  — the captain's landing/merge levers, daemon and watch control, un-gated public
-  emission, fleet sync, session machinery, every cross-machine verb, every
+- The code-forbidden set is real (`FORBIDDEN_TOOLS`, `ts/src/auth/tiers.ts`): 40 surfaces
+  — the raw local merge, away-mode daemon and unbounded watch control, un-gated
+  public emission, session machinery, every cross-machine verb, every
   installs mutator — carry **no tier entry** and are refused before approval or
   grant is considered. `repo_edit`/`repo_commit`/`repo_push`/`pr_open` are
-  deliberately allowed (Tier 3, the delivery chain is the point of the doorway);
-  `repo_merge` is forbidden because a local merge into a default branch bypasses
-  the pull request the chain exists to open. A committed test used to pin
+  deliberately allowed (Tier 3, the delivery chain is the point of the doorway),
+  and so is the first-mate function set (`teardown_crew`, `merge_pr`,
+  `merge_local`, `fleet_sync` and the rest, Tier 3 through the guarded scripts);
+  `repo_merge` is forbidden because a raw local merge bypasses the pull request
+  and every guard `fm-pr-merge.sh` and `fm-merge-local.sh` enforce. A committed test used to pin
   `FORBIDDEN_TOOLS` as **empty** — that is how the docs and the code disagreed for
   so long; it now pins the invariant instead. The adapter's deny list is
   client-side and bypassable by any direct caller, so treat it as defence in
@@ -119,8 +121,8 @@ Personal software, one owner, no external users. Standing owner instruction:
   meant shelling out to `gh` outside the doorway. It runs `gh pr create`
   directly, the way `repo_commit`/`repo_push` run `git`, behind validators that
   refuse a default-branch head, a multi-line or oversized title, an empty body
-  (never a bodyless PR) and a traversal-shaped base; `merge_pr` stays forbidden
-  by design, so opening is the last step an agent takes alone. Sharp edge: the
+  (never a bodyless PR) and a traversal-shaped base; `merge_pr` is a separate
+  Tier 3 call through the guarded `fm-pr-merge.sh`, never part of opening. Sharp edge: the
   serving process needs its own gh credentials — a launchd/mcpjungle-spawned
   server does not inherit an interactive shell's keychain session, so `pr_open`
   can fail with `not authenticated` while `gh` works by hand in a terminal.

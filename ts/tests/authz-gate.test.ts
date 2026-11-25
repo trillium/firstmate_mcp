@@ -136,6 +136,23 @@ describe("central authorization gate", () => {
     assert.equal(last["decision"], "refuse");
     assert.equal(last["reason"], "approval-required");
   });
+
+  it("audits a code-forbidden refusal as refuse/forbidden, never allow/ok", async () => {
+    const rec: Recorder = { calls: [], sent: [] };
+    const ctx = ctxRecording(rec);
+    const payload = await callTool(rec, ctx, "repo_merge", { task_id: "task-1", approval: APPROVAL });
+    assert.equal(payload["isError"], true, JSON.stringify(payload));
+    assert.deepEqual(rec.calls, []);
+    const lines = fs
+      .readFileSync(path.join(ctx.stateDir, "mcp-audit.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l) as Record<string, unknown>);
+    const last = lines[lines.length - 1];
+    assert.equal(last["tool"], "repo_merge");
+    assert.equal(last["decision"], "refuse");
+    assert.equal(last["reason"], "forbidden");
+  });
 });
 
 /**
@@ -180,7 +197,7 @@ describe("receipt path authorization", () => {
  * every one of them was reachable with an approval string (project-2od.20).
  */
 describe("code-forbidden tools", () => {
-  const FORBIDDEN_SAMPLE = ["merge_pr", "merge_local", "teardown_crew", "repo_merge", "daemon_start"];
+  const FORBIDDEN_SAMPLE = ["repo_merge", "daemon_start", "daemon_stop", "watch_start", "public_followup_emit"];
 
   it("refuses a forbidden tool at the dispatcher before any handler runs", async () => {
     for (const tool of FORBIDDEN_SAMPLE) {
@@ -195,7 +212,7 @@ describe("code-forbidden tools", () => {
   it("refuses a forbidden tool on the receipt path too", async () => {
     const rec: Recorder = { calls: [], sent: [] };
     const res = await TOOLS["receipt_submit"].handler(
-      { tool: "merge_pr", arguments: { approval: APPROVAL, branch: "main" } },
+      { tool: "repo_merge", arguments: { approval: APPROVAL, branch: "main" } },
       ctxRecording(rec),
     );
     assert.equal(res.isError, true, "a forbidden tool must not be detached");

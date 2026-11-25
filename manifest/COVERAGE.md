@@ -18,17 +18,17 @@ are noted, not enumerated. `-lib.sh` helpers are owned by their commands.
 
 | Area | Mirrored | Denied | Gap | Fork |
 | --- | --- | --- | --- | --- |
-| [Fleet runs](#fleet-runs) | 4 | 2 | 0 | 3 |
-| [Supervision](#supervision) | 13 | 25 | 0 | 4 |
-| [Sessions](#sessions) | 7 | 19 | 1 | 1 |
-| [Backlog / decisions](#backlog-decisions) | 5 | 2 | 0 | 6 |
+| [Fleet runs](#fleet-runs) | 6 | 0 | 0 | 3 |
+| [Supervision](#supervision) | 15 | 23 | 0 | 4 |
+| [Sessions](#sessions) | 8 | 19 | 0 | 1 |
+| [Backlog / decisions](#backlog-decisions) | 6 | 1 | 0 | 6 |
 | [Secondmates / remotes](#secondmates-remotes) | 8 | 10 | 0 | 2 |
-| [PR pipeline](#pr-pipeline) | 5 | 3 | 1 | 2 |
-| [Relay](#relay) | 6 | 2 | 0 | 0 |
+| [PR pipeline](#pr-pipeline) | 8 | 1 | 0 | 2 |
+| [Relay](#relay) | 7 | 1 | 0 | 0 |
 | [Voice / mail](#voice-mail) | 4 | 0 | 0 | 0 |
 | [Digests](#digests) | 6 | 0 | 0 | 0 |
 | [Installs](#installs) | 10 | 10 | 0 | 3 |
-| **Total** | **68** | **73** | **2** | **21** |
+| **Total** | **78** | **65** | **0** | **21** |
 
 ## Fleet runs
 
@@ -39,9 +39,9 @@ Whole-fleet reads and fleet hygiene: snapshot, views, and reconciliation.
 | `fm-agent-axi.sh` | fork extension | fork extension (present in trillium/firstmate, absent upstream): read-only reap-triage |
 | `fm-fleet-ledger.sh` | mirrored — `fleet_ledger` (ts✔) | opt-in fleet activity ledger writer; off by default, new since pin |
 | `fm-fleet-snapshot.sh` | mirrored — `fleet_snapshot` (ts✔), `fleet_poll` (ts✔), `backlog` (derived, ts✔) | canonical read; backlog counts derive from it |
-| `fm-fleet-sync.sh` | denied-by-design — `fleet_sync` | project sync across the fleet. refreshing project clones mutates local checkouts and branch tracking; only session start and teardown own fleet sync |
+| `fm-fleet-sync.sh` | mirrored — `fleet_sync` (ts✔) | project sync across the fleet |
 | `fm-fleet-view.sh` | mirrored — `fleet_view` (ts✔) | human render of the snapshot |
-| `fm-inactive-reconcile.sh` | denied-by-design — `inactive_reconcile` | bounded reconciliation of inactive outcomes. reconciling inactive terminal outcomes mutates terminal outcome records and publishes parent channel/wake updates; only watcher poll and session start own inactive outcome reconciliation |
+| `fm-inactive-reconcile.sh` | mirrored — `inactive_reconcile` (ts✔) | bounded reconciliation of inactive outcomes |
 | `fm-mini1-healthcheck.sh` | fork extension | fork extension (present in trillium/firstmate, absent upstream): mini1 dev-space health read |
 | `fm-peek.sh` | mirrored — `peek` (ts✔) | bounded endpoint tail for cheap diagnosis |
 | `fm-pool-reclaim.sh` | fork extension | fork extension (present in trillium/firstmate, absent upstream): treehouse pool-slot reclaim |
@@ -57,7 +57,7 @@ Control and data planes for live crews: daemon, lifecycle verbs, steer, wakes, g
 | `fm-afk-launch.sh` | denied-by-design — `afk_launch` | non-visible terminal launch for the daemon. entry and exit own the away-mode daemon terminal lifecycle and posture record; only the away-mode entry path owns launches |
 | `fm-afk-return.sh` | denied-by-design — `afk_return` | away-mode return catch-up gate. the return shuts the daemon down and owns the catch-up gate; only the return path owns returns |
 | `fm-afk-start.sh` | denied-by-design — `afk_start` | away-mode daemon foreground. starting execs the supervise daemon in the foreground; only harness-tracked launch owns daemon starts |
-| `fm-arm-pretool-check.sh` | mirrored — `arm_policy_check` (ts✔), `arm_pr_check` (ts✔) | PreToolUse command-policy hook |
+| `fm-arm-pretool-check.sh` | mirrored — `arm_policy_check` (ts✔) | PreToolUse command-policy hook |
 | `fm-attended-start.sh` | fork extension | fork extension (present in trillium/firstmate, absent upstream): attended triage daemon |
 | `fm-branch-outcome.sh` | denied-by-design — `branch_outcome` | supervision-branch outcome store. the append-only outcome store with its read-cursor and processed-marker protocol is the branch's private channel; only the Pi branch extension and session-start replay own it |
 | `fm-branch-prompt.sh` | denied-by-design — `branch_prompt` | supervision-branch system prompt emitter. the branch system prompt carries the branch's authority context; only the branch host owns prompt construction |
@@ -84,15 +84,15 @@ Control and data planes for live crews: daemon, lifecycle verbs, steer, wakes, g
 | `fm-supervise-daemon.sh` | denied-by-design — `daemon_start`, `daemon_stop`, `daemon_restart` | the shared daemon binary. shared daemon serves every lane; only firstmate manages it |
 | `fm-supervision-host.sh` | denied-by-design — `watch_start`, `watch_stop` | watcher-cycle owner + headless engine host; arm replacement that parks — watcher control stays out, denied by design. watcher control would fork shared supervision state |
 | `fm-supervision-instructions.sh` | mirrored — `supervision_instructions` (ts✔) | supervisor prompt surface |
-| `fm-teardown.sh` | denied-by-design — `teardown_crew` | endpoint + worktree teardown. discards endpoint, worktree, and uncommitted work |
+| `fm-teardown.sh` | mirrored — `teardown_crew` (ts✔) | endpoint + worktree teardown behind approval; --force stays out |
 | `fm-turnend-guard-cursor.sh` | denied-by-design — `turnend_guard_cursor` | cursor turn-end guard. the Cursor stop-hook park holds the turn boundary open until a watcher wake; only Cursor's stop step owns the park |
 | `fm-turnend-guard-grok.sh` | denied-by-design — `turnend_guard_grok` | grok turn-end guard. the Grok Stop-hook adapter resumes the owning session; only Grok's Stop hook owns it |
 | `fm-turnend-guard.sh` | denied-by-design — `turnend_guard` | turn-end guard. the turn-end guard blocks a primary's turn boundary; only the harness Stop hooks fire it |
-| `fm-wake-drain.sh` | mirrored — `wake_drain` (ts✔) | durable wake-queue drain |
+| `fm-wake-drain.sh` | mirrored — `wake_drain` (ts✔), `wake_ack` (ts✔) | durable wake-queue drain; acknowledgement behind approval |
 | `fm-wake-grant.sh` | denied-by-design — `wake_grant` | wake-grant mechanics. grant activation and publication mutate wake-queue ownership under the wake lock; only the wake path owns grants |
 | `fm-wake-memo.sh` | fork extension | fork extension (present in trillium/firstmate, absent upstream): wake memo record/consult/prune |
 | `fm-watch-arm.sh` | denied-by-design — `watch_start`, `watch_stop` | watcher arm path. watcher control would fork shared supervision state |
-| `fm-watch-checkpoint.sh` | denied-by-design — `watch_checkpoint` | watcher checkpoint path; read-adjacent, unmirrored. a checkpoint runs the watcher in the foreground for up to a bounded window; only the harness checkpoint path owns foreground watcher runs |
+| `fm-watch-checkpoint.sh` | mirrored — `watch_checkpoint` (ts✔) | one bounded foreground watcher checkpoint behind approval |
 | `fm-watch.sh` | denied-by-design — `watch_start`, `watch_stop` | watcher control verbs. watcher control would fork shared supervision state |
 
 ## Sessions
@@ -115,7 +115,7 @@ Launching and owning agent sessions: start, harness, backends, spawn, briefs.
 | `fm-claude-trust.sh` | denied-by-design — `claude_trust` | workspace-trust preregistration for spawns. pre-registering workspace trust writes the operator trust store on a spawn's behalf; only the launching spawn path owns trust |
 | `fm-devin-config.sh` | mirrored — `devin_config` (ts✔) | per-worker Devin config writer (persona isolation); new since pin |
 | `fm-dispatch-resolve.sh` | mirrored — `dispatch_resolve` (ts✔) | resolve one concrete dispatch |
-| `fm-forge-detect.sh` | gap | forge binding proposal for project-add intake; proposal-only read, unmirrored |
+| `fm-forge-detect.sh` | mirrored — `forge_detect` (ts✔) | forge binding proposal for project-add intake; proposal-only read |
 | `fm-harness.sh` | mirrored — `harness_detect` (ts✔) | harness detection for the process tree |
 | `fm-herdr-ci-cleanup.sh` | denied-by-design — `herdr_ci_cleanup` | CI session cleanup. stopping and deleting lab sessions is destructive even when scoped; only CI teardown owns it |
 | `fm-herdr-lab.sh` | denied-by-design — `herdr_lab` | isolated Herdr lab sessions. provisioning and operating lab sessions drives Herdr session lifecycle; only explicitly authorized lab work owns lab sessions |
@@ -139,7 +139,7 @@ Queue mechanics and durable captain decisions: backlog moves, holds, verdicts.
 | `file: data/handoff/<id>.outbox.md` | mirrored — `handoff_status` (ts✔) | Staged handoff outbox read; list staged moves or read one outbox tail. |
 | `fm-backlog-handoff.sh` | mirrored — `handoff_move` (ts✔) | secondmate handoff moves |
 | `fm-backlog-import-beads.sh` | fork extension | fork extension (present in trillium/firstmate, absent upstream): one-time backlog.md importer |
-| `fm-backlog-receive.sh` | denied-by-design — `backlog_receive` | remote outbox receipt. receiving remote outboxes moves backlog items between homes; only secondmate receipt loops own backlog receipt |
+| `fm-backlog-receive.sh` | mirrored — `backlog_receive` (ts✔) | remote outbox receipt |
 | `fm-bead-stamp.sh` | fork extension | fork extension (present in trillium/firstmate, absent upstream): bead stamp helper |
 | `fm-captain-hold.sh` | mirrored — `decision_complete` (ts✔), `decision_verify` (ts✔), `decision_open` (ts✔), `decision_diverged` (ts✔), `review_decision` (ts✔) | unified held-for-captain mechanics; supersedes review-decision upstream |
 | `fm-decision-hold.sh` | mirrored — `decision_hold` (ts✔), `decision_resolve` (ts✔), `decision_release` (ts✔) | durable captain holds behind approval |
@@ -184,16 +184,16 @@ Check arming, polls, reviews, and landing: the code-adjacent surface that stays 
 | Command | Mirror status | Notes |
 | --- | --- | --- |
 | `fm-coderabbit-review-state.sh` | fork extension | fork extension (present in trillium/firstmate, absent upstream): CodeRabbit review state |
-| `fm-merge-local.sh` | denied-by-design — `merge_local` | local landing merge; same refusal as merge_pr. local landing merges belong to the merge authority |
+| `fm-merge-local.sh` | mirrored — `merge_local` (ts✔) | guarded local fast-forward landing behind approval |
 | `fm-pr-check-migrate.sh` | fork extension | fork extension (present in trillium/firstmate, absent upstream): PR check migration |
-| `fm-pr-check.sh` | gap | record PR-ready task + arm merge poll |
-| `fm-pr-merge.sh` | denied-by-design — `merge_pr` | landing merge; merge authority owns this, never MCP. landing merges belong to the configured merge authority |
+| `fm-pr-check.sh` | mirrored — `arm_pr_check` (ts✔) | record PR-ready task + arm merge poll, behind approval |
+| `fm-pr-merge.sh` | mirrored — `merge_pr` (ts✔) | guarded landing merge behind approval; waivers stay out |
 | `fm-pr-poll.sh` | mirrored — `pr_poll` (ts✔) | merge-poll check source; unmirrored read |
 | `fm-pr-reviewers.sh` | mirrored — `pr_reviewers` (ts✔) | reviewer assignment; unmirrored |
 | `fm-pr-state.sh` | mirrored — `pr_state` (ts✔) | PR state read; unmirrored |
-| `fm-promote.sh` | mirrored — `promote_scout` (ts✔) | promote scout to ship; code-writing path stays out |
+| `fm-promote.sh` | mirrored — `promote_scout` (ts✔) | promote scout to ship in place, behind approval |
 | `fm-review-diff.sh` | mirrored — `review_diff` (ts✔) | branch-vs-base review diff; unmirrored read |
-| `policy: repo-mutation` | denied-by-design — `repo_edit`, `repo_commit`, `repo_push`, `repo_merge` | project changes belong to workers behind merge authority |
+| `policy: repo-mutation` | denied-by-design — `repo_merge` | a raw local merge bypasses the pull request and every guard fm-pr-merge.sh and fm-merge-local.sh enforce; landing goes through merge_pr or merge_local |
 
 ## Relay
 
@@ -206,7 +206,7 @@ Public X surface: replies, dismissals, followups, polls, and links.
 | `fm-public-followup.sh` | mirrored — `public_followup_pending` (ts✔) | public followup surface |
 | `fm-x-dismiss.sh` | mirrored — `relay_dismiss` (ts✔) | dismiss one public item; same consent gate |
 | `fm-x-followup.sh` | mirrored — `relay_followup` (ts✔) | one public followup; same consent gate |
-| `fm-x-link.sh` | denied-by-design — `relay_link` | link a task to the mention that triggered it. linking tasks to public relay mentions binds public reply budgets; only fmx-respond skill owns relay linking |
+| `fm-x-link.sh` | mirrored — `relay_link` (ts✔) | link a task to the mention that triggered it |
 | `fm-x-poll.sh` | mirrored — `relay_poll` (ts✔) | short-poll the relay connector; inert unless configured |
 | `fm-x-reply.sh` | mirrored — `relay_reply` (ts✔) | one public reply; inert without relay consent |
 
@@ -232,7 +232,7 @@ Composed captain views: bearings, inbox, home summary, contributions.
 | `fm-bearings-snapshot.sh` | mirrored — `bearings_snapshot` (ts✔) | compact bearings projection over the snapshot |
 | `fm-contributions.sh` | mirrored — `contributions_snapshot` (ts✔), `contributions_pending` (ts✔) | published contributions observer |
 | `fm-home-summary-refresh.sh` | mirrored — `home_summary_refresh` (ts✔) | published home-summary refresh |
-| `fm-inbox.sh` | mirrored — `inbox_status` (ts✔), `inbox_list` (ts✔) | captain's out-of-band capture surface |
+| `fm-inbox.sh` | mirrored — `inbox_status` (ts✔), `inbox_list` (ts✔), `inbox_ack` (ts✔), `inbox_reply` (ts✔) | captain's out-of-band capture surface |
 
 ## Installs
 
@@ -269,8 +269,10 @@ Setup and hygiene: installers, seeds, linters, tests, probes, registry checks.
 - **mirrored**: an MCP tool dispatches the owning script (or derives from it);
   py/ts marks come from `manifest/FEATURES.yaml`. `stale` means upstream removed
   the owning script after the pin — the tool still dispatches the old name.
-- **denied-by-design**: `adapter/dispatch.py` DENY_LIST refuses the surface with
-  `forbidden`; the reason names the smarts-only line that keeps it out.
+- **denied-by-design**: the doorway refuses the surface, either as code-forbidden
+  (`FORBIDDEN_TOOLS` in `ts/src/auth/tiers.ts`, refused before approval or a grant
+  is considered) or as a name with no handler (answered unknown tool); the reason
+  names what keeps it out of the approval-gated first-mate function set.
 - **gap**: reachable upstream surface with no tool and no refusal entry —
   explicitly unmirrored, not silently omitted. Gaps are the port backlog.
 - **fork extension**: a trillium/firstmate addition with no upstream counterpart;
