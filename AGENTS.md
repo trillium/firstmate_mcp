@@ -260,7 +260,8 @@ Personal software, one owner, no external users. Standing owner instruction:
   `ts/scripts/conformance-runner.mjs` with per-runtime input hashing (`ts/.cache/conformance/`)
   and hash-skipping on byte-identical inputs. CI parallelizes shards across matrix jobs
   (`ts-conformance`), while `.github/workflows/mcp-nightly.yml` runs scheduled full uncached
-  proofs across both runtimes.
+  proofs across both runtimes: its Bun legs run the `*:bun` scripts and its Node legs the
+  `*:node` scripts (`node --test`), since the plain scripts all run Bun.
 - Standing approval (`ts/src/grants.ts`, contract `AUTH.md`):
   scoped standing grants (mint/store/revoke in `state/mcp-grants/`) for autonomous loops;
   hashes on disk, plaintext tokens never logged; satisfies approval gate within stated scope;

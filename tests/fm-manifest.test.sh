@@ -200,14 +200,15 @@ test_remerged_pins_fail() {
   local bad="$TMP_ROOT/remerged.yaml" out status
   cp "$SEED" "$bad"
   python3 - "$bad" <<'PYEOF'
+import re
 import sys
 text = open(sys.argv[1]).read()
-needle = "  gitlink_at_seed: 9296f9b9d2566797b9a9aecaa5956bb8e471d2cd\n  role: radar"
-assert needle in text, "seed shape changed; update this fixture"
-open(sys.argv[1], "w").write(text.replace(
-    needle,
-    "  gitlink_at_seed: 9296f9b9d2566797b9a9aecaa5956bb8e471d2cd\n"
-    "  baseline_rev_at_seed: aaf67489\n  role: radar", 1))
+# Any pin value matches: every upstream repin moves it, and only its place matters here.
+merged, count = re.subn(
+    r"(  gitlink_at_seed: [0-9a-f]{40}\n)(  role: radar)",
+    r"\1  baseline_rev_at_seed: aaf67489\n\2", text, count=1)
+assert count == 1, "seed shape changed; update this fixture"
+open(sys.argv[1], "w").write(merged)
 PYEOF
   out=$(python3 "$VALIDATOR" "$bad" 2>&1)
   status=$?

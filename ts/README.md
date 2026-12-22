@@ -38,24 +38,24 @@ Bun first (primary runtime), node as fallback compat — both must stay green:
 
 ```sh
 bun run test:bun  # full proof under bun (validators, envelope, auth, server, followon, timeout, receipt, conformance)
-pnpm test         # same full proof under node (fallback compat)
+pnpm test         # the same full proof, also under bun
 ```
 
 Split test targets (split-then-hash hybrid architecture):
 
 ```sh
 bun run test:fast:bun   # fast unit & smarts suites under bun (<3s: validators, envelope, auth, followon, server)
-pnpm run test:fast      # fast unit & smarts suites under node (<4s)
+pnpm run test:fast:node # fast unit & smarts suites under node
 bun run test:slow:bun   # slow timing, budget, & receipt proofs under bun (timeout, process-group kill, receipts)
-pnpm run test:slow      # slow timing, budget, & receipt proofs under node
+pnpm run test:slow:node # slow timing, budget, & receipt proofs under node
 bun run conformance:bun # sharded & hash-cached read-tool equivalence fixtures under bun
-pnpm run conformance    # sharded & hash-cached read-tool equivalence fixtures under node
+pnpm run conformance:node # sharded & hash-cached read-tool equivalence fixtures under node
 ```
 
 Conformance shards (parallelizable across CI jobs):
-- `read`: snapshot, crew_state, status_tail, diagnostic reads, session tools (`conformance:read` / `conformance:read:bun`)
-- `remote`: secondmate remote reads, digests, mail, voice records (`conformance:remote` / `conformance:remote:bun`)
-- `system`: system installs, small gaps, side-effect-free invariants (`conformance:system` / `conformance:system:bun`)
+- `read`: snapshot, crew_state, status_tail, diagnostic reads, session tools (`conformance:read` / `conformance:read:bun` / `conformance:read:node`)
+- `remote`: secondmate remote reads, digests, mail, voice records (`conformance:remote` / `conformance:remote:bun` / `conformance:remote:node`)
+- `system`: system installs, small gaps, side-effect-free invariants (`conformance:system` / `conformance:system:bun` / `conformance:system:node`)
 
 `tests/server.test.ts` covers the smarts server surface (handshake, 57 tools, schema, refusals).
 `tests/timeout.test.ts` and `tests/receipt.test.ts` cover live timing, envelope, process-group kill, and receipt lifecycle (NEVER-cached).
