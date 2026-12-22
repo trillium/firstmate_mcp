@@ -1351,6 +1351,16 @@ describe("expanded surface: 66 tools", () => {
     assert.equal(isError(resp), false);
     assert.equal(payload(resp)["eligible"], false);
   });
+  // Source: the nightly's fast suite hung from quota_choose onward once a
+  // script exited before the server had written its input. Two bytes a
+  // character make this snapshot larger than any default pipe buffer, so the
+  // unread write fails on every platform instead of only on a slow one.
+  it("quota_choose survives a script that exits without reading its snapshot", { timeout: 20_000 }, async () => {
+    const snapshot = "é".repeat(65_536);
+    const resp = await boxed.call("quota_choose", { snapshot, candidates: ["none:default"] });
+    assert.equal(payload(resp)["eligible"], false);
+    assert.deepEqual((await boxed.request("ping")).result, {});
+  });
   it("quota_choose rejects empty snapshots and bad candidates without spawn", async () => {
     assert.equal(isError(await boxed.call("quota_choose", { snapshot: "", candidates: ["pi:default"] })), true);
     assert.equal(isError(await boxed.call("quota_choose", { snapshot: "captured", candidates: [] })), true);

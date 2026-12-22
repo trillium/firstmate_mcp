@@ -1856,7 +1856,7 @@ features:
     upstream_command: bin/fm-promote.sh
     summary: Scout-to-ship promotion in place behind approval.
     contract: schema/contracts.yaml#promote_scout
-    upstream_test: "ts/tests/server.test.ts::tool present: promote_scout"
+    upstream_test: "ts/tests/server.test.ts (tool present: promote_scout)"
     py: {status: retired}
     ts: {status: implemented, evidence: ["ts/src/tools/landing.ts:toolPromoteScout"]}
     divergence:
@@ -1867,7 +1867,7 @@ features:
     upstream_command: bin/fm-arm-pretool-check.sh
     summary: Watcher PR check arming behind approval.
     contract: schema/contracts.yaml#arm_pr_check
-    upstream_test: "ts/tests/server.test.ts::tool present: arm_pr_check"
+    upstream_test: "ts/tests/server.test.ts (tool present: arm_pr_check)"
     py: {status: retired}
     ts: {status: implemented, evidence: ["ts/src/tools/landing.ts:toolArmPrCheck"]}
     divergence:

@@ -8,8 +8,10 @@
  * scope-managed subprocess lifecycle) — the stdio wire stays byte-identical.
  * No SSE / streamable HTTP (out of scope, same as the Python path).
  */
+import fs from "node:fs";
 import readline from "node:readline";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import {
   SERVER_NAME,
@@ -226,12 +228,18 @@ export async function main(): Promise<void> {
   }
 }
 
-const isEntryPoint =
-  process.argv[1] !== undefined &&
-  (import.meta.url === `file://${process.argv[1]}` ||
-    import.meta.url.endsWith("/server.js") ||
-    import.meta.url.endsWith("/server.ts"));
+// Real paths, so a symlinked bin or a folder with a space still starts the
+// server, while a module that only imports this one never reads stdin.
+function isEntryPoint(): boolean {
+  const started = process.argv[1];
+  if (started === undefined) return false;
+  try {
+    return fs.realpathSync(started) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
 
-if (isEntryPoint) {
+if (isEntryPoint()) {
   void main();
 }
