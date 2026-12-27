@@ -15,6 +15,7 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -61,7 +62,6 @@ function makeTestHome(): { dir: string; ctx: ToolContext; cleanup: () => void } 
       const script = path.basename(cmd[0]);
       const target = path.join(binDir, script);
       if (fs.existsSync(target)) {
-        const { spawnSync } = require("node:child_process");
         const res = spawnSync(target, cmd.slice(1), { encoding: "utf8" });
         return Promise.resolve({
           exitCode: res.status ?? 0,

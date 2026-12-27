@@ -70,6 +70,10 @@ export function runScriptEffect(
           // Piped stdin (mail-send body): written once, then closed so
           // the child never blocks on an open pipe. Untouched otherwise.
           if (input !== undefined) {
+            // A script may exit before reading its input. The write then
+            // fails with EPIPE as an event, not a throw, and an unhandled
+            // one ends the whole server; close carries the outcome.
+            child.stdin?.on("error", () => {});
             try {
               child.stdin?.write(input);
             } catch {

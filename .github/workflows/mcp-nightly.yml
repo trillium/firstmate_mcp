@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -88,7 +90,7 @@ jobs:
         if: matrix.runtime == 'node'
         run: |
           cd ts
-          pnpm run test:fast
+          pnpm run test:fast:node
 
   ts-slow:
     name: ts-slow (${{ matrix.runtime }})
@@ -124,7 +126,7 @@ jobs:
         if: matrix.runtime == 'node'
         run: |
           cd ts
-          pnpm run test:slow
+          pnpm run test:slow:node
 
   ts-conformance:
     name: ts-conformance (${{ matrix.runtime }}, shard ${{ matrix.shard }})
@@ -163,7 +165,7 @@ jobs:
         if: matrix.runtime == 'node'
         run: |
           cd ts
-          pnpm run conformance:${{ matrix.shard }} -- --no-cache
+          pnpm run conformance:${{ matrix.shard }}:node --no-cache
 
   ts-parity:
     name: ts multi-runtime parity
