@@ -107,32 +107,32 @@ contracts:
     notes: Plain-text path only; --key, --raw, and lifecycle verbs are out of scope.
   - name: spawn_crew
     command: bin/fm-spawn.sh
-    flags: ["<task-id>", "<project>", "--mode", "--yolo"]
+    flags: ["<task-id>", "<project>", "--mode", "--yolo", "--scout", "--secondmate", "--harness", "--model", "--effort", "--branch-prefix"]
     output:
       format: text
       schema_id: none
-      fields: ["task_id", "project", "mode"]
+      fields: ["task_id", "project", "mode", "kind"]
     exits:
-      zero: direct report spawned under an explicit delivery contract
+      zero: direct report (ship, scout, or secondmate) spawned under an explicit delivery contract
       nonzero: spawn refused, including mode mismatch with the brief
     stability: evolving
-    pinned: fm-spawn.safe-subset.v1
+    pinned: fm-spawn.safe-subset.v2
     evidence:
       header: bin/fm-spawn.sh:1-30
       doc: INVENTORY.md
-    notes: Dispatch write; safe flag subset only with no repo-mutation options.
+    notes: Dispatch write; safe flag subset only (closed harness and effort sets, no raw launch command, no repo-mutation options).
   - name: scaffold_brief
     command: bin/fm-brief.sh
-    flags: ["<task-id>", "<repo>", "--mode/--scout"]
+    flags: ["<task-id>", "<repo>", "--mode/--scout", "--secondmate", "--branch-prefix", "--no-projects"]
     output:
       format: text
       schema_id: none
-      fields: ["task_id", "project", "mode"]
+      fields: ["task_id", "project", "mode", "kind"]
     exits:
-      zero: brief scaffolded; launches nothing
+      zero: brief (ship, scout, or secondmate charter) scaffolded; launches nothing
       nonzero: brief refused, including unrecognized flags
     stability: evolving
-    pinned: fm-brief.safe-subset.v1
+    pinned: fm-brief.safe-subset.v2
     evidence:
       header: bin/fm-brief.sh:1-30
       doc: INVENTORY.md
@@ -287,7 +287,7 @@ contracts:
     output:
       format: text
       schema_id: none
-      fields: ["stdout"]
+      fields: ["stdout", "ack_required"]
     exits:
       zero: drained-wake records emitted; empty queue exits 0 silently
       nonzero: queue lock or state unreadable; stderr carries the reason
@@ -1434,21 +1434,21 @@ contracts:
       doc: docs/BEADS-STORE-CONTRACT.md
     notes: "Authority write behind approval (Tier 3). Promotes within the task store; launching stays separate."
   - name: arm_pr_check
-    command: bin/fm-arm-pretool-check.sh
-    flags: ["--command"]
+    command: bin/fm-pr-check.sh
+    flags: ["<task-id>", "<pr-url>"]
     output:
       format: text
       schema_id: none
-      fields: ["stdout", "task_id"]
+      fields: ["stdout", "task_id", "pr_url"]
     exits:
-      zero: watcher PR check armed for the task
-      nonzero: bad id or arming failure; stderr carries the reason
+      zero: PR-ready task recorded and its merge poll armed
+      nonzero: bad id or URL, draft PR, or arming failure; stderr carries the reason
     stability: stable
-    pinned: fm-arm-pr-check.v1
+    pinned: fm-pr-check.v1
     evidence:
-      header: bin/fm-arm-pretool-check.sh:1-40
-      doc: docs/BEADS-STORE-CONTRACT.md
-    notes: "Authority write behind approval (Tier 3). Readiness gate for the landing chain; merge itself stays separate."
+      header: bin/fm-pr-check.sh:1-40
+      doc: AUTH.md
+    notes: "Authority write behind approval (Tier 3). Readiness gate for the landing chain; merge itself is merge_pr."
   - name: beads_backup
     command: bin/fm-beads-remote-backup.sh
     flags: ["--verify"]
@@ -1497,3 +1497,195 @@ contracts:
       header: bin/fm-staleness-file.sh:1-40
       doc: docs/BEADS-STORE-CONTRACT.md
     notes: "Authority write behind approval (Tier 3). Fail-open filing discipline: worktree confined to the home, summary bounded 2000 chars."
+  - name: teardown_crew
+    command: bin/fm-teardown.sh
+    flags: ["<task-id>", "--legacy-record"]
+    output:
+      format: text
+      schema_id: none
+      fields: ["stdout", "task_id"]
+    exits:
+      zero: endpoint and worktree torn down after the script's own safety check
+      nonzero: refused (unlanded work, incarnation mismatch, live endpoint) or failed; stderr carries the reason
+    stability: stable
+    pinned: fm-teardown.safe-subset.v1
+    evidence:
+      header: bin/fm-teardown.sh:1-40
+      doc: AUTH.md
+    notes: "Authority write behind approval (Tier 3). --force is unreachable (doorway DENIED_FLAGS); a script refusal is returned as reported."
+  - name: merge_pr
+    command: bin/fm-pr-merge.sh
+    flags: ["<task-id>", "<pr-url>", "--squash/--merge/--rebase"]
+    output:
+      format: text
+      schema_id: none
+      fields: ["stdout", "task_id", "pr_url", "method"]
+    exits:
+      zero: pull request merged through the guarded path (recorded PR match, green checks, hold posture)
+      nonzero: refused by a script gate or merge failure; stderr carries the reason
+    stability: stable
+    pinned: fm-pr-merge.safe-subset.v1
+    evidence:
+      header: bin/fm-pr-merge.sh:1-40
+      doc: AUTH.md
+    notes: "Authority write behind approval (Tier 3). The waivers (attended override, red-check allowance, extra forge flags) are not parameters, so no approval or grant merges past a red check."
+  - name: merge_local
+    command: bin/fm-merge-local.sh
+    flags: ["<task-id>"]
+    output:
+      format: text
+      schema_id: none
+      fields: ["stdout", "task_id"]
+    exits:
+      zero: local default branch fast-forwarded to the task branch
+      nonzero: refused (not local-only, not a clean fast-forward) or failed; stderr carries the reason
+    stability: stable
+    pinned: fm-merge-local.v1
+    evidence:
+      header: bin/fm-merge-local.sh:1-40
+      doc: AUTH.md
+    notes: "Authority write behind approval (Tier 3). Fast-forward only; the script owns every landing check."
+  - name: wake_ack
+    command: bin/fm-wake-drain.sh
+    flags: ["--ack-through", "--recovery-generation"]
+    output:
+      format: text
+      schema_id: none
+      fields: ["stdout", "sequence", "recovery_generation"]
+    exits:
+      zero: wake records through the sequence acknowledged for that recovery generation
+      nonzero: stale generation, bad cutoff, or queue lock failure; stderr carries the reason
+    stability: stable
+    pinned: fm-wake-drain.ack.v1
+    evidence:
+      header: bin/fm-wake-drain.sh:1-40
+      doc: AUTH.md
+    notes: "Authority write behind approval (Tier 3). Takes the cutoff and generation wake_drain reports as ack_required."
+  - name: watch_checkpoint
+    command: bin/fm-watch-checkpoint.sh
+    flags: ["--seconds"]
+    output:
+      format: text
+      schema_id: none
+      fields: ["stdout", "wake", "seconds"]
+    exits:
+      zero: an actionable wake arrived inside the bound (wake true); a quiet bound (script exit 124) is returned as a non-error with wake false
+      nonzero: watcher failure other than the quiet-bound exit; stderr carries the reason
+    stability: stable
+    pinned: fm-watch-checkpoint.v1
+    evidence:
+      header: bin/fm-watch-checkpoint.sh:1-40
+      doc: AUTH.md
+    notes: "Authority write behind approval (Tier 3). Bounded 1..170s foreground run; past 25s goes through receipt_submit. Refused on a supervision-host home, where the script parks instead of checking."
+  - name: inbox_ack
+    command: bin/fm-inbox.sh
+    flags: ["drain", "--ack", "<id>..."]
+    output:
+      format: text
+      schema_id: none
+      fields: ["stdout", "ids"]
+    exits:
+      zero: named inbox notes acknowledged and retired from the queue
+      nonzero: unknown id or inbox unwritable; stderr carries the reason
+    stability: stable
+    pinned: fm-inbox.ack.v1
+    evidence:
+      header: bin/fm-inbox.sh:1-40
+      doc: AUTH.md
+    notes: "Authority write behind approval (Tier 3). 1..50 ids per call; a bare drain (no --ack) is not exposed."
+  - name: inbox_reply
+    command: bin/fm-inbox.sh
+    flags: ["reply", "<id>", "<text>"]
+    output:
+      format: text
+      schema_id: none
+      fields: ["stdout", "id"]
+    exits:
+      zero: reply recorded against the inbox note
+      nonzero: unknown id or reply refused; stderr carries the reason
+    stability: stable
+    pinned: fm-inbox.reply.v1
+    evidence:
+      header: bin/fm-inbox.sh:1-40
+      doc: AUTH.md
+    notes: "Authority write behind approval (Tier 3). Single-line text, 1..2000 chars; stdin and flag-shaped text are refused."
+  - name: forge_detect
+    command: bin/fm-forge-detect.sh
+    flags: ["<clone-dir>"]
+    output:
+      format: text
+      schema_id: none
+      fields: ["stdout", "project"]
+    exits:
+      zero: forge binding proposal for the clone; proposal only, nothing is written
+      nonzero: not a clone or detection failure; stderr carries the reason
+    stability: stable
+    pinned: fm-forge-detect.v1
+    evidence:
+      header: bin/fm-forge-detect.sh:1-40
+      doc: AUTH.md
+    notes: "Open read (Tier 1). The clone is named as a project and resolved under this home's projects/."
+  - name: backlog_receive
+    command: bin/fm-backlog-receive.sh
+    flags: ["<outbox>", "<bytes>", "<sha256>", "<generation>"]
+    output:
+      format: text
+      schema_id: none
+      fields: ["stdout"]
+    exits:
+      zero: remote outbox received into this home's backlog
+      nonzero: size, digest, or generation mismatch; stderr carries the reason
+    stability: stable
+    pinned: fm-backlog-receive.v1
+    evidence:
+      header: bin/fm-backlog-receive.sh:1-40
+      doc: AUTH.md
+    notes: "Authority write behind approval (Tier 3). Outbox path confined to state/handoff/<id>.outbox.md."
+  - name: fleet_sync
+    command: bin/fm-fleet-sync.sh
+    flags: ["<project>"]
+    output:
+      format: text
+      schema_id: none
+      fields: ["stdout"]
+    exits:
+      zero: project clones refreshed against their remotes
+      nonzero: sync failure; stderr carries the reason
+    stability: stable
+    pinned: fm-fleet-sync.v1
+    evidence:
+      header: bin/fm-fleet-sync.sh:1-40
+      doc: AUTH.md
+    notes: "Authority write behind approval (Tier 3). Optional single project; no absolute path or traversal."
+  - name: inactive_reconcile
+    command: bin/fm-inactive-reconcile.sh
+    flags: ["scan", "--startup", "report", "acknowledge"]
+    output:
+      format: text
+      schema_id: none
+      fields: ["stdout"]
+    exits:
+      zero: inactive terminal outcomes scanned, reported, or acknowledged
+      nonzero: bad task id or fingerprint, or reconcile failure; stderr carries the reason
+    stability: stable
+    pinned: fm-inactive-reconcile.v1
+    evidence:
+      header: bin/fm-inactive-reconcile.sh:1-40
+      doc: AUTH.md
+    notes: "Authority write behind approval (Tier 3). Closed verb set: scan [--startup], report <task-id>, acknowledge <fingerprint>."
+  - name: relay_link
+    command: bin/fm-x-link.sh
+    flags: ["<task-id>", "<request_id>"]
+    output:
+      format: text
+      schema_id: none
+      fields: ["stdout"]
+    exits:
+      zero: task linked to the relay mention that triggered it
+      nonzero: unknown task or request; stderr carries the reason
+    stability: stable
+    pinned: fm-x-link.v1
+    evidence:
+      header: bin/fm-x-link.sh:1-40
+      doc: AUTH.md
+    notes: "Authority write behind approval (Tier 3). The link only; carry flags stay out."

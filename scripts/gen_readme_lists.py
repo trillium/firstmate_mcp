@@ -3,7 +3,8 @@
 
 Sources (all live-probed, nothing hand-listed):
   - adapter/dispatch.py TOOLS registry (tool -> owning script, needs_approval)
-  - adapter/dispatch.py DENY_LIST (refused surfaces)
+  - scripts/gen_coverage.py DENY_REASONS (refused surfaces) and
+    ts/src/auth/tiers.ts FORBIDDEN_TOOLS (which of them are code-forbidden)
   - auth/tiers.py TOOL_TIERS (tier per tool)
   - schema/contracts.yaml (depended-on contract names)
   - drift/baseline.json (observed surface count + firstmate rev)
@@ -41,92 +42,30 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+from scripts.gen_coverage import DENY_LIST as COVERAGE_DENY_LIST
 from scripts.gen_coverage import summary_rows as coverage_summary_rows
 
 TIER_LABEL = {1: "Tier 1 open", 2: "Tier 2 steer", 3: "Tier 3 approval", 4: "Tier 4 approval+relay"}
 
-DENY_LIST = frozenset(
-    {
-        "promote_scout",
-        "teardown_crew",
-        "arm_pr_check",
-        "merge_pr",
-        "merge_local",
-        "daemon_start",
-        "daemon_stop",
-        "daemon_restart",
-        "watch_start",
-        "watch_stop",
-        "repo_edit",
-        "repo_commit",
-        "repo_push",
-        "repo_merge",
-        "public_followup_emit",
-        "relay_link",
-        "fleet_sync",
-        "inactive_reconcile",
-        "backlog_receive",
-        "session_start",
-        "sessionstart_run",
-        "sessionstart_cursor",
-        "herdr_lab",
-        "herdr_ci_cleanup",
-        "session_cleanup",
-        "claude_trust",
-        "agy_trust",
-        "claude_stop_autoarm",
-        "herdr_eventwait",
-        "herdr_workspace_move",
-        "backend_select",
-        "on_execute",
-        "config_push",
-        "remote_entrypoint",
-        "remote_herdr_guard",
-        "remote_provision",
-        "remote_seed",
-        "inherit_push",
-        "remote_inherit",
-        "reap_orphans",
-        "remote_worker",
-        "bootstrap",
-        "check_register",
-        "check_unregister",
-        "agents_md_ensure",
-        "install_actionlint",
-        "install_herdr",
-        "install_shellcheck",
-        "install_treehouse",
-        "update",
-        "workflow_lint",
-        "afk_contract",
-        "afk_launch",
-        "afk_return",
-        "afk_start",
-        "branch_outcome",
-        "branch_prompt",
-        "busy_event",
-        "kimi_turnend_hook",
-        "operational_input",
-        "procevent_run",
-        "procevent_lavish",
-        "procevent_quota",
-        "procevent_remote_reply",
-        "procevent_when",
-        "turnend_guard",
-        "turnend_guard_cursor",
-        "turnend_guard_grok",
-        "wake_grant",
-        "watch_checkpoint",
-    }
-)
+# The refused set is the coverage generator's DENY_REASONS table (one table of
+# record, so the README and manifest/COVERAGE.md cannot disagree).
+DENY_LIST = COVERAGE_DENY_LIST
 
-FORBIDDEN_TOOLS = (
-    "promote_scout",
-    "teardown_crew",
-    "arm_pr_check",
-    "merge_pr",
-    "merge_local",
-)
+
+def read_forbidden_tools():
+    """FORBIDDEN_TOOLS as the server declares it (ts/src/auth/tiers.ts).
+
+    This used to be a hand-kept tuple that named five tools long after the code
+    had moved on; parsing the table of record is the only version that stays true.
+    """
+    src = open(os.path.join(ROOT, "ts", "src", "auth", "tiers.ts")).read()
+    m = re.search(r"FORBIDDEN_TOOLS: readonly string\[\] = \[(.*?)\] as const", src, re.S)
+    if not m:
+        raise SystemExit("gen_readme_lists: FORBIDDEN_TOOLS not found in ts/src/auth/tiers.ts")
+    return tuple(re.findall(r'^\s*"([a-z0-9_]+)",', m.group(1), re.M))
+
+
+FORBIDDEN_TOOLS = read_forbidden_tools()
 
 TOOLS = {
     "fleet_snapshot": ("fm-fleet-snapshot.sh", None, False),
@@ -215,7 +154,20 @@ TOOLS = {
     "supervision_instructions": ("fm-supervision-instructions.sh", None, False),
     "quota_choose": ("fm-quota-choose.sh", None, False),
     "promote_scout": ("fm-promote.sh", None, True),
-    "arm_pr_check": ("fm-arm-pretool-check.sh", None, True),
+    "arm_pr_check": ("fm-pr-check.sh", None, True),
+    # First-mate function set (task-fm-mcp-full): approval-gated authority writes.
+    "teardown_crew": ("fm-teardown.sh", None, True),
+    "merge_pr": ("fm-pr-merge.sh", None, True),
+    "merge_local": ("fm-merge-local.sh", None, True),
+    "wake_ack": ("fm-wake-drain.sh", None, True),
+    "watch_checkpoint": ("fm-watch-checkpoint.sh", None, True),
+    "inbox_ack": ("fm-inbox.sh", None, True),
+    "inbox_reply": ("fm-inbox.sh", None, True),
+    "forge_detect": ("fm-forge-detect.sh", None, False),
+    "backlog_receive": ("fm-backlog-receive.sh", None, True),
+    "fleet_sync": ("fm-fleet-sync.sh", None, True),
+    "inactive_reconcile": ("fm-inactive-reconcile.sh", None, True),
+    "relay_link": ("fm-x-link.sh", None, True),
     "fleet_ledger": ("fm-fleet-ledger.sh", None, False),
     "devin_config": ("fm-devin-config.sh", None, True),
 }
@@ -277,6 +229,9 @@ TOOL_TIERS = {
     "procevent_remote_reply": 3, "procevent_when": 3,
     "turnend_guard": 3, "turnend_guard_cursor": 3,
     "turnend_guard_grok": 3, "wake_grant": 3, "watch_checkpoint": 3,
+    "teardown_crew": 3, "merge_pr": 3, "merge_local": 3, "wake_ack": 3,
+    "inbox_ack": 3, "inbox_reply": 3, "forge_detect": 1, "backlog_receive": 3,
+    "fleet_sync": 3, "inactive_reconcile": 3, "relay_link": 3,
     "mail_send": 4, "relay_reply": 4, "relay_dismiss": 4, "relay_followup": 4,
 }
 
@@ -327,6 +282,7 @@ def existing_suites():
         "ts/tests/auth.test.ts",
         "ts/tests/followon.test.ts",
         "ts/tests/grants.test.ts",
+        "ts/tests/firstmate-functions.test.ts",
     ]
     return [c for c in candidates if os.path.exists(os.path.join(ROOT, c))]
 
@@ -360,10 +316,12 @@ def generate():
         tier = TOOL_TIERS.get(tool, "?")
         lines.append(f"- `{tool}` — via `{script}` ({TIER_LABEL.get(tier, tier)}, approval required)")
     lines.append("")
-    lines.append("Refused by the adapter deny-list (no tool, answered unknown):")
+    lines.append("Refused by the doorway. `code-forbidden` names are refused before an approval")
+    lines.append("string or a standing grant is considered; `no handler` names have no tool and")
+    lines.append("are answered unknown. Reasons per surface: `manifest/COVERAGE.md`.")
     lines.append("")
     for tool in sorted(DENY_LIST):
-        note = "code-forbidden" if tool in FORBIDDEN_TOOLS else "out of smarts-only scope"
+        note = "code-forbidden" if tool in FORBIDDEN_TOOLS else "no handler"
         lines.append(f"- `{tool}` ({note})")
     lines.append("")
     lines.append("### NEW Trillium features (exist only in this layer)")
@@ -406,6 +364,10 @@ def generate():
     lines.append(f"- TypeScript sibling — `ts/` implements the {len(TOOLS) + 2}-tool")
     lines.append("  contract over stdio as the sole server (zero runtime dependencies beyond Effect);")
     lines.append("  `tests/conformance/ts-parity.sh` runs multi-runtime conformance fixtures under bun and node.")
+    lines.append("- Doorway-native writes — `repo_edit`, `repo_commit`, `repo_push`, `pr_open` (the delivery")
+    lines.append("  chain) and `brief_fill` (fills the `{TASK}` / `{FIRSTMATE_SPEC}` placeholders of a scaffolded")
+    lines.append("  brief, the step between `scaffold_brief` and `spawn_crew`) have no owning firstmate script;")
+    lines.append("  each is a Tier 3 authority write behind an `I authorize` string.")
     lines.append("- Git history reads — `git_history`, `git_blame` and `ci_history` expose bounded repo history, blame excerpts and CI run conclusions without leaving the doorway.")
     lines.append("- Customizable follow-on actions — `ts/src/followon.ts` provides configurable")
     lines.append("  chained follow-on actions for any MCP tool with condition evaluation,")

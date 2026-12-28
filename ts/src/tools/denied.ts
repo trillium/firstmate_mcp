@@ -7,7 +7,7 @@
 import path from "node:path";
 import { approvalError } from "../grants.js";
 import { ownedCall } from "../runner.js";
-import { validApproval, validId } from "../validators.js";
+import { validApproval, validId, validProject } from "../validators.js";
 import type { ToolArgs, ToolContext, ToolResult } from "../tools.js";
 
 export async function toolPublicFollowupEmit(args: ToolArgs, ctx: ToolContext): Promise<ToolResult> {
@@ -62,20 +62,17 @@ export async function toolRelayLink(args: ToolArgs, ctx: ToolContext): Promise<T
   if (!validId(requestId)) {
     return { payload: { error: "invalid request_id", expect: "short slug, no slashes" }, isError: true };
   }
-  if (!validApproval(args["approval"])) return { payload: approvalError(), isError: true };
   const cmd = [path.join(ctx.binDir, "fm-x-link.sh"), taskId as string, requestId as string];
   return ownedCall(cmd, "relay_link", ctx.run);
 }
 
 export async function toolFleetSync(args: ToolArgs, ctx: ToolContext): Promise<ToolResult> {
   const project = args["project"];
-  if (project !== undefined && typeof project !== "string") {
-    return { payload: { error: "invalid project", expect: "string" }, isError: true };
-  }
-  if (typeof project === "string" && (project.includes("..") || project.startsWith("/"))) {
+  // validProject also refuses a flag-shaped value (leading "-"), which the
+  // looser traversal-only check used to pass straight to the script.
+  if (project !== undefined && !validProject(project)) {
     return { payload: { error: "invalid project", expect: "project name or relative path without traversal" }, isError: true };
   }
-  if (!validApproval(args["approval"])) return { payload: approvalError(), isError: true };
   const cmd = [path.join(ctx.binDir, "fm-fleet-sync.sh"), ...(project ? [project as string] : [])];
   return ownedCall(cmd, "fleet_sync", ctx.run);
 }
@@ -97,7 +94,6 @@ export async function toolInactiveReconcile(args: ToolArgs, ctx: ToolContext): P
       return { payload: { error: "invalid fingerprint", expect: "hex string" }, isError: true };
     }
   }
-  if (!validApproval(args["approval"])) return { payload: approvalError(), isError: true };
   let cmd: string[];
   if (mode === "report") {
     cmd = [path.join(ctx.binDir, "fm-inactive-reconcile.sh"), "report", taskId as string];

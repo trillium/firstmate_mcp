@@ -28,6 +28,7 @@ export const TOOL_TIERS: Record<string, Tier> = {
   review_diff: TIER_OPEN,
   bearings_snapshot: TIER_OPEN,
   wake_drain: TIER_OPEN,
+  forge_detect: TIER_OPEN,
   guard_check: TIER_OPEN,
   remote_doctor: TIER_OPEN,
   remote_file: TIER_OPEN,
@@ -57,8 +58,8 @@ export const TOOL_TIERS: Record<string, Tier> = {
   pr_poll: TIER_OPEN,
   pr_reviewers: TIER_OPEN,
   // The write counterpart of the PR reads: opens a pull request for an
-  // already-pushed branch. merge_pr stays forbidden by design, so this is the
-  // last step an agent may take on its own.
+  // already-pushed branch. Landing it is merge_pr, a separate approval-gated
+  // call through the guarded fm-pr-merge.sh path.
   pr_open: TIER_AUTHORITY,
   arm_policy_check: TIER_OPEN,
   cd_policy_check: TIER_OPEN,
@@ -160,6 +161,23 @@ export const TOOL_TIERS: Record<string, Tier> = {
   beads_backup: TIER_OPEN,
   backlog_import: TIER_AUTHORITY,
   staleness_file: TIER_AUTHORITY,
+  // First-mate function set (task-fm-mcp-full): the surfaces a first mate runs
+  // by hand to drive one ship from brief to teardown. Each was code-forbidden
+  // under the smarts-only policy; each is an authority write now, so every call
+  // needs its own "I authorize" string or a scoped standing grant, and every
+  // one shells out to the owning guarded script. The unguarded facets stay
+  // unreachable: no --force teardown, no merge waiver, no raw git merge.
+  teardown_crew: TIER_AUTHORITY,
+  merge_pr: TIER_AUTHORITY,
+  merge_local: TIER_AUTHORITY,
+  wake_ack: TIER_AUTHORITY,
+  inbox_ack: TIER_AUTHORITY,
+  inbox_reply: TIER_AUTHORITY,
+  brief_fill: TIER_AUTHORITY,
+  backlog_receive: TIER_AUTHORITY,
+  fleet_sync: TIER_AUTHORITY,
+  inactive_reconcile: TIER_AUTHORITY,
+  relay_link: TIER_AUTHORITY,
 };
 
 /**
@@ -175,27 +193,29 @@ export const TOOL_TIERS: Record<string, Tier> = {
  * Deliberately NOT here: the agent's own delivery chain. `repo_edit`,
  * `repo_commit`, `repo_push` and `pr_open` are Tier 3 authority writes, because
  * landing work through the doorway is the point of the doorway (autonomy gap 1).
- * `repo_merge` IS here: merging into a default branch locally bypasses the pull
- * request the chain exists to open.
+ *
+ * Also NOT here since task-fm-mcp-full: the first-mate function set
+ * (`teardown_crew`, `merge_pr`, `merge_local`, `backlog_receive`, `fleet_sync`,
+ * `inactive_reconcile`, `relay_link`). The captain drives the fleet through the
+ * doorway, so those are Tier 3 authority writes behind a per-call approval,
+ * each running the guarded script that owns the behavior.
+ *
+ * `repo_merge` IS here: a raw local `git merge` bypasses both the pull request
+ * the chain exists to open and every guard `fm-pr-merge.sh` and
+ * `fm-merge-local.sh` enforce.
  */
 export const FORBIDDEN_TOOLS: readonly string[] = [
-  // Code-writing and landing surfaces the captain keeps
-  "teardown_crew",
-  "merge_pr",
-  "merge_local",
+  // Unguarded landing: a raw git merge around the guarded merge scripts
   "repo_merge",
-  // Daemon and supervision control
+  // Away-mode daemon and unbounded watcher control (watch_checkpoint is the
+  // bounded, approval-gated form)
   "daemon_start",
   "daemon_stop",
   "daemon_restart",
   "watch_start",
   "watch_stop",
-  // Un-gated public emission, fleet sync, cross-home receipt
+  // Crew-side staging of public commitments
   "public_followup_emit",
-  "relay_link",
-  "fleet_sync",
-  "inactive_reconcile",
-  "backlog_receive",
   // Session launch and lifecycle machinery
   "session_start",
   "sessionstart_run",

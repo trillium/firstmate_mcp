@@ -120,13 +120,13 @@ A test ceases to be expected-to-pass only with an entry below pointing at the ma
 - ours: MCP spawn_crew / scaffold_brief (plus lifecycle, decision, relay tools) refuse without approval (approval-required), then delegate to the owning script which still enforces its own guards.
 - replacement tests: test_client.py launch-tool refusal paths (approval gating on every authority-bearing tool); tests/upstream py/ts projection checks for spawn_crew and scaffold_brief approval refusal
 
-### div-deny-list: Smarts-only deny-list has no MCP tool
+### div-deny-list: Code-forbidden deny-list is refused by the doorway
 
-- reason: Smarts-only line per README.md (launch ability yes, development ability no): code-writing, landing, daemon, and direct repo-mutation surfaces are refused as unknown-tool. Firstmate remains the implementation; this repo is only the typed doorway.
+- reason: Deny-list per AUTH.md: the raw local merge, away-mode daemon and unbounded watcher control, session machinery, cross-machine verbs and installs mutators are code-forbidden. The first-mate function set (promote, PR check, guarded merge, local landing, teardown) is no longer in it: those are Tier 3 approval-gated tools. Firstmate remains the implementation; this repo is only the typed doorway.
 - affected: (no depended-on contract; upstream-only surfaces)
-- upstream: Upstream fm-promote.sh, fm-teardown.sh, fm-pr-check.sh, fm-pr-merge.sh, fm-merge-local.sh and daemon/watch/repo tools exist and are tested upstream.
-- ours: MCP answers unknown-tool for promote_scout, teardown_crew, arm_pr_check, merge_pr, merge_local, daemon_*, watch_*, repo_*; no stub, no delegation.
-- replacement tests: test_client.py unknown-tool proof for every removed surface
+- upstream: Upstream fm-afk-launch.sh, fm-watch.sh, fm-session-start.sh, the fm-remote-*.sh machine verbs and the installers exist and are tested upstream.
+- ours: MCP answers forbidden for repo_merge, daemon_start/stop/restart, watch_start/stop and the rest of FORBIDDEN_TOOLS before an approval string or a standing grant is considered; no delegation. promote_scout, arm_pr_check, merge_pr, merge_local and teardown_crew delegate to the owning script behind approval.
+- replacement tests: ts/tests/auth.test.ts refusal for every FORBIDDEN_TOOLS name, with and without approval; ts/tests/firstmate-functions.test.ts approval gate for the first-mate function set
 
 ### div-envelope: Typed ok/err envelope vs raw script output
 

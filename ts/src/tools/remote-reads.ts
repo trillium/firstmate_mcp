@@ -25,8 +25,27 @@ import {
 } from "../validators.js";
 import type { ToolArgs, ToolContext, ToolResult } from "../tools.js";
 
+/**
+ * The script prints the acknowledgement it expects on stderr
+ * (`WAKE_ACK_REQUIRED: ... --ack-through <seq> --recovery-generation <gen>`).
+ * That line is echoed as `ack_required`, verbatim values only, so the caller
+ * can pass them straight to wake_ack; nothing is acknowledged here.
+ */
+const WAKE_ACK_RE = /WAKE_ACK_REQUIRED:.*--ack-through ([0-9]+) --recovery-generation ([A-Za-z0-9._-]+)/;
+
 export async function toolWakeDrain(_args: ToolArgs, ctx: ToolContext): Promise<ToolResult> {
-  return ownedCall(argv(path.join(ctx.binDir, "fm-wake-drain.sh")), "wake drain failed", ctx.run);
+  const { payload, isError } = await ownedCall(
+    argv(path.join(ctx.binDir, "fm-wake-drain.sh")),
+    "wake drain failed",
+    ctx.run,
+  );
+  if (isError) return { payload, isError: true };
+  const match = WAKE_ACK_RE.exec(typeof payload["stderr"] === "string" ? payload["stderr"] : "");
+  if (!match) return { payload, isError: false };
+  return {
+    payload: { ...payload, ack_required: { sequence: Number(match[1]), recovery_generation: match[2] } },
+    isError: false,
+  };
 }
 
 export async function toolGuardCheck(_args: ToolArgs, ctx: ToolContext): Promise<ToolResult> {

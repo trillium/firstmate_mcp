@@ -50,8 +50,8 @@ Seeded intentional divergences (all pre-existing, documented in
   spawn; raw script answers lax `unknown`. Stricter-is-conformant.
 - `div-approval-gating` — Tier 3/4 MCP tools require `I authorize`;
   upstream scripts have no such gate.
-- `div-deny-list` — smarts-only deny-list has no MCP tool (`unknown-tool`);
-  upstream code-writing/landing surfaces stay reachable only in firstmate.
+- `div-deny-list` — the code-forbidden deny-list is refused by the doorway
+  (`forbidden`); landing and teardown are Tier 3 approval-gated tools.
 - `div-envelope` — MCP wraps outputs in the typed ok/err envelope with
   schema validation, caps, and timeouts; raw script output shape differs.
 

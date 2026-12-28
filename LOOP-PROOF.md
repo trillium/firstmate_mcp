@@ -49,7 +49,7 @@ The live fleet was never touched; all operations ran inside a disposable scratch
 | `receipt_submit` (scaffold_brief) | Tier 3 | Scoped in Grant (`tools: [...]`) | Refused (`approval required`) | **Allowed & detached** via grant |
 | `decision_resolve` / captain holds | Tier 3 | Excluded from Wildcard | Refused (`approval required`) | **Blocked** (Safety Core intact) |
 | `relay_reply` / external sends | Tier 4 | Exceeded Tier Limit (Grant max=3) | Refused (`approval required`) | **Blocked** (Tier boundary intact) |
-| `promote_scout`, `teardown_crew` | Forbidden | Never Grantable | Unknown Tool Refused | **Blocked** (Code-forbidden intact) |
+| `repo_merge`, `daemon_start` | Forbidden | Never Grantable | Refused (`forbidden`) | **Blocked** (Code-forbidden intact) |
 
 ## Kill-Switch Proof (Mid-Run Revocation Behavior)
 

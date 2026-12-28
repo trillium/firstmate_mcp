@@ -238,15 +238,19 @@ describe("Standing Approval Grants: Invariants & Refusal-Biased Security", () =>
       ctx,
     );
 
-    const forbidden = ["promote_scout", "teardown_crew", "arm_pr_check", "merge_pr", "merge_local"];
+    // Really code-forbidden names: an unconditional assertion, so this cannot
+    // pass vacuously when a surface moves to an approval-gated tier.
+    const forbidden = ["repo_merge", "daemon_start", "watch_start", "remote_provision", "bootstrap"];
     for (const tool of forbidden) {
-      // Forbidden tools are Tier 3 in TOOL_TIERS or forbidden; let's check tierOf
-      const toolTier = tierOf(tool);
-      if (toolTier === "forbidden") {
-        const v = verifyGrant(adminGrant.token, tool, {}, ctx);
-        assert.equal(v.valid, false);
-        assert.equal(v.reason, "forbidden");
-      }
+      assert.equal(tierOf(tool), "forbidden", tool);
+      const v = verifyGrant(adminGrant.token, tool, {}, ctx);
+      assert.equal(v.valid, false, tool);
+      assert.equal(v.reason, "forbidden", tool);
+    }
+    // The first-mate function set is grantable: a standing grant in scope
+    // satisfies its Tier 3 gate.
+    for (const tool of ["teardown_crew", "merge_pr", "merge_local", "wake_ack"]) {
+      assert.equal(verifyGrant(adminGrant.token, tool, {}, ctx).valid, true, tool);
     }
   });
 
